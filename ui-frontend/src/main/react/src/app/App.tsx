@@ -76,8 +76,8 @@ export function App() {
                       {autorizacoesDe('faq')?.incluir ? 'FAQ' : 'Ajuda (FAQ)'}
                     </ItemMenu>
                   )}
-                  {autorizacoesDe('aviso')?.buscar && (
-                    <ItemMenu caminho="/comunicacao/aviso/pesquisa">Mural de avisos</ItemMenu>
+                  {autorizacoesDe('aviso')?.buscar && autorizacoesDe('aviso')?.alterar && (
+                    <ItemMenu caminho="/comunicacao/aviso/pesquisa">Gerenciamento de avisos</ItemMenu>
                   )}
                   {(autorizacoesDe('sessao')?.buscar || autorizacoes.includes('ALUNO')) && (
                     <ItemMenu caminho="/monitoria/sessao/pesquisa">

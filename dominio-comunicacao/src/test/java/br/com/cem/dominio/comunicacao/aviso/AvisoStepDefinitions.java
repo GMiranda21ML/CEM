@@ -88,17 +88,92 @@ public final class AvisoStepDefinitions {
 		autorizacoes = servico.criarAutorizacoes(Optional.empty());
 	}
 
-	@Então("posso publicar e não posso editar ou inativar avisos")
+	@Então("posso publicar, editar e alternar avisos")
 	public void verificarPermissoesMonitor() {
 		assertTrue(autorizacoes.getPublicar());
-		assertFalse(autorizacoes.getAlterar());
-		assertFalse(autorizacoes.getAlternar());
+		assertTrue(autorizacoes.getAlterar());
+		assertTrue(autorizacoes.getAlternar());
+	}
+
+	@Quando("inativo e reativo um aviso como {string}")
+	public void alternarComo(String perfil) {
+		publicarComo(perfil);
+		var id = new AvisoIdentificador("1");
+		when(repositorio.existePorIdentificador(id)).thenReturn(true);
+		when(repositorio.buscarPorIdentificador(id)).thenAnswer(chamada -> publicado);
+		doAnswer(chamada -> { publicado = chamada.getArgument(0); return null; })
+				.when(repositorio).alterar(any());
+		servico.alternar(id);
+		assertFalse(publicado.getAtivo());
+		assertTrue(servico.criarAutorizacoes(Optional.of(id)).getBuscar());
+		assertFalse(publicado.visivel(agora.toLocalDate()));
+		servico.alternar(id);
+	}
+
+	@Então("a situação é alternada preservando o conteúdo e a publicação")
+	public void verificarAlternancia() {
+		assertTrue(publicado.getAtivo());
+		assertEquals("Encontro de monitoria", publicado.getTitulo());
+		assertEquals("Aviso aos participantes", publicado.getTexto());
+		assertEquals(agora.toLocalDate(), publicado.getValidade());
+		assertEquals(agora, publicado.getPublicadoEm());
+		verify(repositorio, times(2)).alterar(any());
+	}
+
+	@Quando("um aluno tenta inativar um aviso")
+	public void alternarComoAluno() {
+		when(seguranca.possuiAutorizacao(anyString())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(true);
+		prepararAluno();
+		capturar(() -> servico.alternar(new AvisoIdentificador("1")));
+	}
+
+	@Então("a alternância sem autorização é recusada")
+	public void verificarAlternanciaRecusada() {
+		assertInstanceOf(NaoAutorizadoExcecao.class, excecaoCapturada);
+		verify(repositorio, never()).alterar(any());
 	}
 
 	private void prepararMonitor() {
 		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(true);
 		prepararAluno();
 		when(monitores.eMonitor(new UsuarioIdentificador("1"))).thenReturn(true);
+	}
+
+	@Quando("edito um aviso como {string}")
+	public void editarComo(String perfil) {
+		publicarComo(perfil);
+		var id = new AvisoIdentificador("1");
+		when(repositorio.existePorIdentificador(id)).thenReturn(true);
+		when(repositorio.buscarPorIdentificador(id)).thenAnswer(chamada -> publicado);
+		doAnswer(chamada -> { publicado = chamada.getArgument(0); return null; })
+				.when(repositorio).alterar(any());
+		servico.alterar(new Aviso(Optional.of(id), "Título atualizado", "Texto atualizado",
+				agora.toLocalDate().plusDays(7), true, agora));
+	}
+
+	@Então("o conteúdo é atualizado preservando a data de publicação")
+	public void verificarEdicao() {
+		assertEquals("Título atualizado", publicado.getTitulo());
+		assertEquals("Texto atualizado", publicado.getTexto());
+		assertEquals(agora.toLocalDate().plusDays(7), publicado.getValidade());
+		assertEquals(agora, publicado.getPublicadoEm());
+		verify(repositorio).alterar(publicado);
+	}
+
+	@Quando("um aluno tenta editar um aviso")
+	public void editarComoAluno() {
+		when(seguranca.possuiAutorizacao(anyString())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(true);
+		prepararAluno();
+		capturar(() -> servico.alterar(new Aviso(Optional.of(new AvisoIdentificador("1")),
+				"Título atualizado", "Texto atualizado", agora.toLocalDate(), true, agora)));
+	}
+
+	@Então("a edição sem autorização é recusada")
+	public void verificarEdicaoRecusada() {
+		assertInstanceOf(NaoAutorizadoExcecao.class, excecaoCapturada);
+		verify(repositorio, never()).alterar(any());
 	}
 
 	private void prepararAluno() {
@@ -145,6 +220,41 @@ public final class AvisoStepDefinitions {
 	public void verificarUltimoDia() {
 		assertTrue(visivelNoUltimoDia);
 		assertFalse(visivelDepois);
+	}
+
+	private AvisoIdentificador prepararExpirado() {
+		var id = new AvisoIdentificador("1");
+		publicado = new Aviso(Optional.of(id), "Feriado", "Texto", agora.toLocalDate().minusDays(1), true, agora.minusDays(7));
+		when(repositorio.existePorIdentificador(id)).thenReturn(true);
+		when(repositorio.buscarPorIdentificador(id)).thenAnswer(chamada -> publicado);
+		return id;
+	}
+
+	@Quando("tento alternar um aviso expirado sem renovar a validade")
+	public void alternarExpirado() {
+		var id = prepararExpirado();
+		capturar(() -> servico.alternar(id));
+	}
+
+	@Então("a reativação é recusada sem alterar o aviso")
+	public void verificarExpiradoRecusado() {
+		assertInstanceOf(IllegalStateException.class, excecaoCapturada);
+		verify(repositorio, never()).alterar(any());
+	}
+
+	@Quando("reativo um aviso expirado informando nova validade")
+	public void reativarExpirado() {
+		var id = prepararExpirado();
+		doAnswer(chamada -> { publicado = chamada.getArgument(0); return null; })
+				.when(repositorio).alterar(any());
+		servico.alterar(new Aviso(Optional.of(id), publicado.getTitulo(), publicado.getTexto(),
+				agora.toLocalDate().plusDays(7), true, publicado.getPublicadoEm()));
+	}
+
+	@Então("o aviso volta a ser visível preservando a publicação")
+	public void verificarReativacao() {
+		assertTrue(publicado.visivel(agora.toLocalDate()));
+		assertEquals(agora.minusDays(7), publicado.getPublicadoEm());
 	}
 
 	private void capturar(Runnable acao) {

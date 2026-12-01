@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
 import { clienteConsultas, useAutenticacao } from '../../d5';
 import { consultaAvisos, data, hoje } from '../comunicacao/api';
 import { PendenciasCoordenacao } from './PendenciasCoordenacao';
@@ -33,9 +32,6 @@ export function Inicio() {
           </article>
         ))}
         {!lista.length && <p className="muted">Nenhum aviso no momento.</p>}
-        <Link to="/comunicacao/aviso/pesquisa" className="text-action">
-          Ver mural
-        </Link>
       </section>
     </div>
   );

@@ -11,8 +11,10 @@ export async function loader() {
 export function MuralDeAvisos() {
   const autorizacoes = useAutenticacao().autorizacoesDe<AvisoAutorizacoes>('aviso');
   const gerenciar = autorizacoes?.alterar ?? false;
+  const alternar = autorizacoes?.alternar ?? false;
   const publicar = autorizacoes?.publicar ?? false;
   const [edicao, definirEdicao] = useState<Aviso | 'novo' | null>(null);
+  const [reativando, definirReativando] = useState(false);
   const [busca, definirBusca] = useState('');
   const [status, definirStatus] = useState('');
   const { data: avisos } = useSuspenseQuery(consultaAvisos(busca));
@@ -23,7 +25,8 @@ export function MuralDeAvisos() {
   const lista = avisos.resultado.projecoes.filter(
     (a) => status === '' || String(a.ativo) === status,
   );
-  function editar(a: Aviso | 'novo') {
+  function editar(a: Aviso | 'novo', reativar = false) {
+    definirReativando(reativar);
     definirEdicao(a);
     formulario.reset(a === 'novo' ? { titulo: '', texto: '', validade: hoje() } : a);
   }
@@ -32,7 +35,7 @@ export function MuralDeAvisos() {
       <div className="page-header">
         <div>
           <span className="eyebrow">COMUNICAÇÃO</span>
-          <h1>Mural de avisos</h1>
+          <h1>{gerenciar ? 'Gerenciamento de avisos' : 'Mural de avisos'}</h1>
           <p>
             Publique comunicados para alunos, monitores e professores. Avisos expirados saem do
             mural automaticamente; a remoção é lógica (inativar).
@@ -46,7 +49,10 @@ export function MuralDeAvisos() {
       </div>
       {edicao && (edicao === 'novo' ? publicar : gerenciar) && (
         <section className="panel">
-          <h2>{edicao === 'novo' ? 'Novo aviso' : 'Editar aviso'}</h2>
+          <h2>
+            {edicao === 'novo' ? 'Novo aviso' : reativando ? 'Reativar aviso' : 'Editar aviso'}
+          </h2>
+          {reativando && <p>O aviso expirou. Informe uma nova validade para ativá-lo novamente.</p>}
           <form
             className="form-grid"
             onSubmit={formulario.handleSubmit((v) =>
@@ -55,7 +61,8 @@ export function MuralDeAvisos() {
                   edicao === 'novo'
                     ? 'comunicacao/aviso/publicar'
                     : `comunicacao/aviso/${edicao.identificador}/alterar`,
-                corpo: edicao === 'novo' ? v : { ...edicao, ...v },
+                corpo:
+                  edicao === 'novo' ? v : { ...edicao, ...v, ativo: reativando || edicao.ativo },
               }),
             )}
           >
@@ -93,7 +100,11 @@ export function MuralDeAvisos() {
             </div>
             <div className="form-actions full">
               <button className="button button-primary" disabled={acao.isPending}>
-                Publicar
+                {edicao === 'novo'
+                  ? 'Publicar'
+                  : reativando
+                    ? 'Salvar e ativar'
+                    : 'Salvar alterações'}
               </button>
               <button className="button" type="button" onClick={() => definirEdicao(null)}>
                 Cancelar
@@ -115,7 +126,7 @@ export function MuralDeAvisos() {
               onChange={(e) => definirBusca(e.target.value)}
             />
           </div>
-          {gerenciar && (
+          {(gerenciar || alternar) && (
             <div className="field">
               <label htmlFor="aviso-status">Status</label>
               <select
@@ -130,7 +141,7 @@ export function MuralDeAvisos() {
             </div>
           )}
         </div>
-        {gerenciar ? (
+        {gerenciar || alternar ? (
           <div className="list-table-wrap">
             <table className="list-table">
               <thead>
@@ -162,24 +173,30 @@ export function MuralDeAvisos() {
                     </td>
                     <td>
                       <div className="row-actions">
-                        <button
-                          className="button button-small"
-                          aria-label={`Editar ${a.titulo}`}
-                          onClick={() => editar(a)}
-                        >
-                          ✎
-                        </button>
-                        <button
-                          className="button button-small"
-                          disabled={acao.isPending}
-                          onClick={() =>
-                            acao.mutate({
-                              caminho: `comunicacao/aviso/${a.identificador}/alternar`,
-                            })
-                          }
-                        >
-                          {a.ativo ? 'Inativar' : 'Ativar'}
-                        </button>
+                        {gerenciar && (
+                          <button
+                            className="button button-small"
+                            aria-label={`Editar ${a.titulo}`}
+                            onClick={() => editar(a)}
+                          >
+                            ✎
+                          </button>
+                        )}
+                        {alternar && (
+                          <button
+                            className="button button-small"
+                            disabled={acao.isPending}
+                            onClick={() =>
+                              a.validade < hoje()
+                                ? editar(a, true)
+                                : acao.mutate({
+                                    caminho: `comunicacao/aviso/${a.identificador}/alternar`,
+                                  })
+                            }
+                          >
+                            {a.ativo ? 'Inativar' : 'Ativar'}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -66,7 +66,8 @@ public final class SessaoServico
 		boolean monitor = existente.map(s -> s.getMonitor().equals(usuario)).orElse(false);
 		return new SessaoAutorizacoes(
 				false,
-				coordenador || participante || aluno,
+				coordenador || participante || aluno
+						|| identificador.isEmpty() && papel(Autorizacao.PROFESSOR),
 				false,
 				false,
 				coordenador || monitor,

@@ -15,6 +15,8 @@ import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.acesso.usuario.UsuarioSenha;
 import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.comunicacao.aviso.Aviso;
+import br.com.cem.dominio.comunicacao.aviso.AvisoServico;
+import br.com.cem.dominio.comunicacao.aviso.AvisoAutorizacoes;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.dominio.spi.IRelogioServico;
 import br.com.cem.infraestrutura.acesso.campus.CampusRepositorio;
@@ -23,8 +25,6 @@ import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioRepositorio;
 import br.com.cem.infraestrutura.monitoria.sessao.ISessaoRepositorioJpa;
 import br.com.cem.infraestrutura.monitoria.sessao.SessaoRepositorio;
-
-import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,14 +103,14 @@ class AvisoAplicacaoRepositorioTest {
 						agora.toLocalDate(),
 						true,
 						agora));
-		var seguranca = mock(ISegurancaServico.class);
-		when(seguranca.getUsuario()).thenReturn("aluno@aluno.cem.edu.br");
-		when(seguranca.possuiAutorizacao("COORDENADOR")).thenReturn(true);
+		var servico = mock(AvisoServico.class);
+		when(servico.criarAutorizacoes(Optional.empty()))
+				.thenReturn(new AvisoAutorizacoes(false, true, false, false, true, true));
 		var relogio = mock(IRelogioServico.class);
 		when(relogio.agora()).thenReturn(agora);
 		var aplicacao =
 				new AvisoAplicacaoRepositorio(
-						jpa, seguranca, new UsuarioRepositorio(usuariosJpa), relogio);
+						jpa, servico, relogio);
 		assertEquals(
 				totalAnterior + 1,
 				aplicacao
@@ -130,7 +130,15 @@ class AvisoAplicacaoRepositorioTest {
 						agora.toLocalDate().minusDays(1),
 						true,
 						agora));
-		when(seguranca.possuiAutorizacao("COORDENADOR")).thenReturn(false);
+		repo.incluir(new Aviso(Optional.empty(), "Inativo", "Texto", agora.toLocalDate(), false, agora));
+		var pesquisa = aplicacao.pesquisar(new AvisoConsulta(
+				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100), Optional.empty()));
+		assertFalse(pesquisa.getProjecoes().stream().filter(a -> a.titulo().equals("Expirado")).findFirst().orElseThrow().ativo());
+		assertTrue(pesquisa.getProjecoes().stream().filter(a -> a.titulo().equals("Encontro de monitoria")).findFirst().orElseThrow().ativo());
+		assertEquals(jpa.count(), aplicacao.pesquisar(new AvisoConsulta(
+				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100), Optional.empty())).getTotal());
+		when(servico.criarAutorizacoes(Optional.empty()))
+				.thenReturn(new AvisoAutorizacoes(false, true, false, false, false, false));
 		var quantidadeVisivel = jpa.findAll().stream()
 				.filter(a -> a.getAtivo() && !a.getValidade().isBefore(agora.toLocalDate())).count();
 		assertEquals(

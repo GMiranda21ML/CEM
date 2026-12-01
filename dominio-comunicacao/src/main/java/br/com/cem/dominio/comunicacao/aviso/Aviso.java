@@ -71,7 +71,10 @@ public final class Aviso implements IAgregado<AvisoIdentificador> {
 		return ativo && !validade.isBefore(Objects.requireNonNull(hoje));
 	}
 
-	public Aviso alternar() {
+	public Aviso alternar(LocalDate hoje) {
+		Objects.requireNonNull(hoje);
+		Validate.validState(!validade.isBefore(hoje),
+				"Informe uma nova validade para reativar o aviso expirado");
 		return new Aviso(identificador, titulo, texto, validade, !ativo, publicadoEm);
 	}
 }

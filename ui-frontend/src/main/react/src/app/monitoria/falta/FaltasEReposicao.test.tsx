@@ -41,6 +41,12 @@ function preparar(registradas: Falta[], usuario = '132', fim = sessao.fim) {
   const fetchMock = vi.fn(async (endereco: string, opcoes?: RequestInit) => {
     const url = new URL(endereco, 'http://localhost');
     if (opcoes?.method === 'POST') {
+      if (url.pathname.endsWith('/editar')) {
+        const observacao = JSON.parse(String(opcoes.body)).observacao;
+        faltas = faltas.map((f) =>
+          url.pathname.endsWith(`/${f.identificador}/editar`) ? { ...f, observacao } : f,
+        );
+      }
       if (url.pathname.endsWith('/registrar'))
         faltas = [
           {
@@ -156,6 +162,26 @@ it('mostra falta sem observação, seus participantes e a ação de reposição'
   expect(within(linha).getByText('Monitor Teste')).toBeInTheDocument();
   expect(within(linha).getByText('—')).toBeInTheDocument();
   expect(screen.queryByText('Nenhuma falta registrada')).not.toBeInTheDocument();
+});
+
+it('leva o foco ao formulário de edição e salva a observação da falta selecionada', async () => {
+  const fetchMock = preparar([{ ...falta, observacao: 'Observação anterior' }]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Editar falta de Aluno Teste' }));
+  expect(screen.getByRole('heading', { name: 'Editar falta' })).toBeInTheDocument();
+  const campo = screen.getByLabelText('Observação');
+  expect(campo).toHaveFocus();
+  expect(campo).toHaveValue('Observação anterior');
+  await userEvent.clear(campo);
+  await userEvent.type(campo, 'Observação corrigida');
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+  expect(await screen.findByText('Observação corrigida', { selector: 'td' })).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/backend/monitoria/falta/9/editar',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ observacao: 'Observação corrigida' }),
+    }),
+  );
 });
 
 it('atualiza a tabela depois de registrar uma falta sem observação', async () => {

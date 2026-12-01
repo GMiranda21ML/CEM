@@ -89,6 +89,25 @@ public final class SessaoStepDefinitions {
 		when(seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name())).thenReturn(false);
 		try { servico.incluir(sessao); } catch (RuntimeException e) { excecaoCapturada = e; }
 	}
+
+	@Quando("o professor consulta as autorizações de pesquisa de sessões")
+	public void consultarComoProfessor() {
+		usuarioAtual = PROFESSOR;
+		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name())).thenReturn(true);
+	}
+
+	@Então("a pesquisa é permitida sem liberar gestão nem acesso a sessões de outro professor")
+	public void verificarPesquisaDoProfessor() {
+		var autorizacoes = servico.criarAutorizacoes(Optional.empty());
+		assertTrue(autorizacoes.getBuscar());
+		assertFalse(autorizacoes.getRegistrar());
+		assertFalse(autorizacoes.getCancelar());
+		assertFalse(autorizacoes.getAlterar());
+		assertTrue(servico.criarAutorizacoes(Optional.of(identificador)).getBuscar());
+		usuarioAtual = OUTRO_ALUNO;
+		assertFalse(servico.criarAutorizacoes(Optional.of(identificador)).getBuscar());
+	}
 	@Então("o cadastro da sessão é recusado")
 	public void cadastroRecusado() { assertInstanceOf(NaoAutorizadoExcecao.class, excecaoCapturada); verify(repositorio, never()).incluir(any()); }
 	@Quando("o monitor cancela sua sessão") public void cancelar() { servico.cancelar(identificador); }

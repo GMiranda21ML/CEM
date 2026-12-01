@@ -55,7 +55,7 @@ public final class AvisoServico
 						|| repositorio
 								.buscarPorIdentificador(identificador.get())
 								.visivel(relogio.agora().toLocalDate());
-		return new AvisoAutorizacoes(false, coord || visivel, coord, false, publicar, coord);
+		return new AvisoAutorizacoes(false, publicar || visivel, publicar, false, publicar, publicar);
 	}
 
 	private boolean monitorAutenticado() {
@@ -93,6 +93,6 @@ public final class AvisoServico
 		Objects.requireNonNull(id);
 		validarAutorizacao(Optional.of(id), AvisoAutorizacoes::getAlternar);
 		validarExistencia(id);
-		repositorio.alterar(repositorio.buscarPorIdentificador(id).alternar());
+		repositorio.alterar(repositorio.buscarPorIdentificador(id).alternar(relogio.agora().toLocalDate()));
 	}
 }

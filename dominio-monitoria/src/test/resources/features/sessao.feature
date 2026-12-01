@@ -3,6 +3,11 @@ Funcionalidade: Agenda e registro de sessões
   Contexto:
     Dado um aluno e uma sessão sob sua monitoria
 
+  @F009 @RN008
+  Cenário: Professor consulta a agenda para registrar faltas
+    Quando o professor consulta as autorizações de pesquisa de sessões
+    Então a pesquisa é permitida sem liberar gestão nem acesso a sessões de outro professor
+
   @F009 @RN007
   Cenário: Cadastro de sessão reservado à coordenação
     Quando o aluno tenta cadastrar uma sessão

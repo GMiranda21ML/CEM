@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { clienteConsultas, useAutenticacao } from '../../../d5';
@@ -52,6 +52,10 @@ export function FaltasEReposicao() {
   const formulario = useForm<{ pessoa: string; observacao: string }>({
     defaultValues: { pessoa: '', observacao: '' },
   });
+  const focarCampo = formulario.setFocus;
+  useEffect(() => {
+    if (edicao) focarCampo('observacao');
+  }, [edicao, focarCampo]);
   const acao = useAcao(() => {
     definirEdicao(null);
     definirSugestao('');
@@ -261,99 +265,110 @@ export function FaltasEReposicao() {
                 );
                 const gerenciar = f.autor === contexto.usuario || s?.professor === contexto.usuario;
                 return (
-                  <tr key={f.identificador}>
-                    <td>
-                      <strong>{data(s?.inicio ?? f.registradaEm)}</strong>
-                      <div className="subtext">{s?.disciplina}</div>
-                    </td>
-                    <td>
-                      {nome(f.pessoa)}
-                      <div className="subtext">{f.papel.toLowerCase()}</div>
-                    </td>
-                    <td>{nome(f.autor)}</td>
-                    <td className="preservar-texto">{f.observacao || '—'}</td>
-                    <td>
-                      {f.papel === 'ALUNO' ? (
-                        reposicao ? (
-                          <span className="tiny">
-                            Reposição em {data(reposicao.inicio)} {reposicao.inicio.slice(11, 16)}
-                          </span>
-                        ) : s &&
-                          (s.monitor === contexto.usuario || s.professor === contexto.usuario) ? (
-                          <button
-                            className="button button-secondary button-small"
-                            onClick={() => definirSugestao(f.identificador)}
-                          >
-                            Sugerir reposição
-                          </button>
+                  <Fragment key={f.identificador}>
+                    <tr>
+                      <td>
+                        <strong>{data(s?.inicio ?? f.registradaEm)}</strong>
+                        <div className="subtext">{s?.disciplina}</div>
+                      </td>
+                      <td>
+                        {nome(f.pessoa)}
+                        <div className="subtext">{f.papel.toLowerCase()}</div>
+                      </td>
+                      <td>{nome(f.autor)}</td>
+                      <td className="preservar-texto">{f.observacao || '—'}</td>
+                      <td>
+                        {f.papel === 'ALUNO' ? (
+                          reposicao ? (
+                            <span className="tiny">
+                              Reposição em {data(reposicao.inicio)} {reposicao.inicio.slice(11, 16)}
+                            </span>
+                          ) : s &&
+                            (s.monitor === contexto.usuario || s.professor === contexto.usuario) ? (
+                            <button
+                              className="button button-secondary button-small"
+                              onClick={() => definirSugestao(f.identificador)}
+                            >
+                              Sugerir reposição
+                            </button>
+                          ) : (
+                            '—'
+                          )
                         ) : (
                           '—'
-                        )
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td>
-                      {gerenciar && (
-                        <div className="row-actions">
-                          <button
-                            className="button button-small"
-                            aria-label={`Editar falta de ${nome(f.pessoa)}`}
-                            onClick={() => {
-                              definirEdicao(f);
-                              formulario.reset({ pessoa: '', observacao: f.observacao ?? '' });
-                            }}
-                          >
-                            ✎
-                          </button>
-                          <button
-                            className="button button-danger button-small"
-                            disabled={acao.isPending || !!reposicao}
-                            onClick={() => executar(`falta/${f.identificador}/excluir`)}
-                          >
-                            Excluir
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
+                        )}
+                      </td>
+                      <td>
+                        {gerenciar && (
+                          <div className="row-actions">
+                            <button
+                              className="button button-small"
+                              aria-label={`Editar falta de ${nome(f.pessoa)}`}
+                              onClick={() => {
+                                definirEdicao(f);
+                                formulario.reset({ pessoa: '', observacao: f.observacao ?? '' });
+                              }}
+                            >
+                              ✎
+                            </button>
+                            <button
+                              className="button button-danger button-small"
+                              disabled={acao.isPending || !!reposicao}
+                              onClick={() => executar(`falta/${f.identificador}/excluir`)}
+                            >
+                              Excluir
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                    {sugestaoId === f.identificador && (
+                      <tr>
+                        <td colSpan={6}>
+                          <div className="absence-box">
+                            <b>Sugestões de reposição</b>
+                            <p className="tiny muted">
+                              Pela disponibilidade do monitor, sem conflito com a agenda do monitor
+                              e do aluno.
+                            </p>
+                            {buscando ? (
+                              <p>Buscando horários…</p>
+                            ) : erroSugestao ? (
+                              <p role="alert">Não foi possível consultar os horários.</p>
+                            ) : sugestoes?.length ? (
+                              <div className="chips">
+                                {sugestoes.map((g) => (
+                                  <button
+                                    className="button button-ghost button-small"
+                                    disabled={acao.isPending}
+                                    key={`${g.inicio}-${g.campus}`}
+                                    onClick={() => executar(`falta/${sugestaoId}/agendar`, g)}
+                                  >
+                                    {data(g.inicio)} · {g.inicio.slice(11, 16)}–
+                                    {g.fim.slice(11, 16)} → Agendar
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <p>Nenhum horário compatível nos próximos 14 dias.</p>
+                            )}
+                            <button
+                              className="button button-small"
+                              onClick={() => definirSugestao('')}
+                            >
+                              Fechar
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
         {!lista.length && <p className="empty">Nenhuma falta registrada</p>}
-        {sugestaoId && (
-          <div className="absence-box">
-            <b>Sugestões de reposição</b>
-            <p className="tiny muted">
-              Pela disponibilidade do monitor, sem conflito com a agenda do monitor e do aluno.
-            </p>
-            {buscando ? (
-              <p>Buscando horários…</p>
-            ) : erroSugestao ? (
-              <p role="alert">Não foi possível consultar os horários.</p>
-            ) : sugestoes?.length ? (
-              <div className="chips">
-                {sugestoes.map((g) => (
-                  <button
-                    className="button button-ghost button-small"
-                    disabled={acao.isPending}
-                    key={`${g.inicio}-${g.campus}`}
-                    onClick={() => executar(`falta/${sugestaoId}/agendar`, g)}
-                  >
-                    {data(g.inicio)} · {g.inicio.slice(11, 16)}–{g.fim.slice(11, 16)} → Agendar
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p>Nenhum horário compatível nos próximos 14 dias.</p>
-            )}
-            <button className="button button-small" onClick={() => definirSugestao('')}>
-              Fechar
-            </button>
-          </div>
-        )}
       </section>
     </>
   );

@@ -104,7 +104,116 @@ it('exibe mural ao aluno sem permitir publicação', async () => {
   expect(await screen.findByRole('heading', { name: 'Mural de avisos' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '+ Novo aviso' })).not.toBeInTheDocument();
   expect(screen.getByText('Nenhum aviso')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^(Ativar|Inativar)$/ })).not.toBeInTheDocument();
 });
+
+it('solicita nova validade ao ativar um aviso expirado considerado inativo', async () => {
+  preparar(true);
+  let aviso = {
+    identificador: '7',
+    titulo: 'Feriado',
+    texto: 'Texto',
+    validade: '2020-11-14',
+    ativo: false,
+    publicadoEm: '2020-11-01T10:00:00',
+  };
+  const fetchMock = vi.fn(async (_url: string, opcoes?: RequestInit) => {
+    if (opcoes?.method === 'POST') {
+      aviso = JSON.parse(String(opcoes.body));
+      return new Response(null, { status: 204 });
+    }
+    return Response.json({ resultado: { total: 1, projecoes: [aviso] } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  montar(<MuralDeAvisos />);
+  expect(await screen.findByText('Inativo', { selector: 'span' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Ativar' }));
+  expect(screen.getByRole('heading', { name: 'Reativar aviso' })).toBeInTheDocument();
+  await userEvent.clear(screen.getByLabelText('Data de validade *'));
+  await userEvent.type(screen.getByLabelText('Data de validade *'), '2099-12-31');
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar e ativar' }));
+  expect(await screen.findByRole('button', { name: 'Inativar' })).toBeInTheDocument();
+  expect(aviso.ativo).toBe(true);
+  expect(aviso.validade).toBe('2099-12-31');
+  expect(aviso.publicadoEm).toBe('2020-11-01T10:00:00');
+});
+
+it.each(['monitor', 'professor', 'coordenador'])(
+  'permite ao %s editar, inativar e reativar avisos',
+  async () => {
+    preparar(false);
+    clienteConsultas.setQueryData<Usuario | null>(consultaAutenticacao.queryKey, (atual) =>
+      atual
+        ? {
+            ...atual,
+            aviso: {
+              incluir: false,
+              buscar: true,
+              alterar: true,
+              excluir: false,
+              publicar: true,
+              alternar: true,
+            },
+          }
+        : atual,
+    );
+    let ativo = true;
+    const fetchMock = vi.fn(async (url: string, opcoes?: RequestInit) => {
+      if (opcoes?.method === 'POST') {
+        if (url.endsWith('/alternar')) ativo = !ativo;
+        return new Response(null, { status: 204 });
+      }
+      return Response.json({
+        resultado: {
+          total: 1,
+          projecoes: [
+            {
+              identificador: '7',
+              titulo: 'Encontro de monitoria',
+              texto: 'Aviso aos participantes',
+              ativo,
+              validade: '2099-12-31',
+              publicadoEm: '2026-12-01T10:00:00',
+            },
+          ],
+        },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    montar(<MuralDeAvisos />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Inativar' }));
+    expect(await screen.findByRole('button', { name: 'Ativar' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Editar Encontro de monitoria' }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ativar' }));
+    expect(await screen.findByRole('button', { name: 'Inativar' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/backend/comunicacao/aviso/7/alternar',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Editar Encontro de monitoria' }));
+    await userEvent.clear(screen.getByLabelText('Título *'));
+    await userEvent.type(screen.getByLabelText('Título *'), 'Encontro atualizado');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/backend/comunicacao/aviso/7/alterar',
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({
+            identificador: '7',
+            titulo: 'Encontro atualizado',
+            texto: 'Aviso aos participantes',
+            ativo: true,
+            validade: '2099-12-31',
+            publicadoEm: '2026-12-01T10:00:00',
+          }),
+        }),
+      ),
+    );
+  },
+);
 
 it.each(['monitor', 'professor'])(
   'permite ao %s publicar sem exigir permissão de edição',

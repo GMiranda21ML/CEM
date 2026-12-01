@@ -42,7 +42,7 @@ describe('App', () => {
         Response.json(
           url.includes('/aviso/')
             ? { resultado: { projecoes: [], total: 0 } }
-            : { usuario: 'maria' },
+            : { usuario: 'maria', autorizacoes: ['ALUNO'], aviso: { buscar: true, alterar: false } },
         ),
       ),
     );
@@ -52,5 +52,7 @@ describe('App', () => {
     expect(await screen.findByText('maria')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Mural de avisos' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Gerenciamento de avisos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mural de avisos' })).not.toBeInTheDocument();
   });
 });
