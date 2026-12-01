@@ -10,11 +10,17 @@ public final class SessaoPendenteProjecao {
 	private final SessaoIdentificador sessao;
 	private final LocalDateTime realizadaEm;
 	private final AvaliacaoPerfil perfil;
+	private final String disciplina;
 
-	public SessaoPendenteProjecao(SessaoIdentificador sessao, LocalDateTime realizadaEm, AvaliacaoPerfil perfil) {
-		this.sessao = Objects.requireNonNull(sessao);
+	public SessaoPendenteProjecao(Long sessao, LocalDateTime realizadaEm, boolean monitor, String disciplina) {
+		this.sessao = new SessaoIdentificador(Objects.requireNonNull(sessao).toString());
 		this.realizadaEm = Objects.requireNonNull(realizadaEm);
-		this.perfil = Objects.requireNonNull(perfil);
+		this.perfil = monitor ? AvaliacaoPerfil.MONITOR : AvaliacaoPerfil.ALUNO;
+		this.disciplina = Objects.requireNonNull(disciplina);
+	}
+
+	public String getDisciplina() {
+		return disciplina;
 	}
 
 	public SessaoIdentificador getSessao() {

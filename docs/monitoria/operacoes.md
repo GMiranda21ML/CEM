@@ -293,3 +293,42 @@ Exemplo de requisição:
   "comentario": "Demonstrou domínio dos conceitos na revisão."
 }
 ```
+
+## Avaliação e feedback de sessões — F012
+
+Tela `/monitoria/avaliacao/painel`, acessível também pelo menu **Avaliar sessões**. Alunos e monitores avaliam sessões encerradas de que participaram. O sistema considera o vínculo à sessão e os registros de falta. Uma falta do monitor invalida a sessão para avaliação, enquanto uma falta de aluno impede aquele aluno de avaliar. A criação e a edição são possíveis até o mesmo horário do encerramento, sete dias depois. A consulta das avaliações da sessão continua disponível para participantes autorizados após o prazo.
+
+### `GET /backend/monitoria/avaliacao/painel`
+
+Exibe as sessões pendentes e o histórico paginado das avaliações do usuário autenticado. A pesquisa aceita `indicePagina`, `tamanhoPagina`, `ordenacao=REGISTRADA_EM` e `descendente=true`. Exemplo de resposta:
+
+```json
+{
+  "pendentes": [{"sessao":"42","disciplina":"Cálculo I","realizadaEm":"2026-11-29T14:00:00","perfil":"MONITOR"}],
+  "avaliadas": {"projecoes":[],"total":0}
+}
+```
+
+### `GET /backend/monitoria/avaliacao/sessao/42`
+
+Retorna as avaliações paginadas e a média de todas as notas da sessão. O campo `minhaAvaliacao` é a avaliação do usuário autenticado, quando existe. `prazoAberto` determina se a tela oferece criação ou edição. Exemplo de resposta antes da primeira avaliação:
+
+```json
+{"avaliacoes":{"projecoes":[],"total":0},"media":0,"prazoAberto":true,"minhaAvaliacao":null}
+```
+
+### `POST /backend/monitoria/avaliacao/registrar`
+
+Registra uma avaliação por participante. A nota deve ser um número inteiro entre 1 e 5.
+
+```json
+{"sessao":"42","nota":4,"comentario":"Gostei dos exercícios de revisão."}
+```
+
+### `POST /backend/monitoria/avaliacao/21/editar`
+
+Atualiza a avaliação de identificador `21` pelo próprio autor. Envie `null` para remover um comentário.
+
+```json
+{"nota":5,"comentario":null}
+```

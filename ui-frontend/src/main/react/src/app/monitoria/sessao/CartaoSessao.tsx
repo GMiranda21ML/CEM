@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { data, useAcao } from '../../comunicacao/api';
+import { AvaliacoesDaSessao } from '../avaliacao/AvaliacoesDaSessao';
 import { consultaSessao, type Contexto, type Falta, type RespostaSessao, type Sessao } from '../api';
 export function CartaoSessao({
   sessao,
@@ -14,9 +15,6 @@ export function CartaoSessao({
 }) {
   const { data: detalhe } = useQuery(consultaSessao(sessao.identificador));
   const formulario = useForm<{ observacao: string }>({ defaultValues: { observacao: '' } });
-  const avaliacao = useForm<{ nota: string; comentario: string }>({
-    defaultValues: { nota: '5', comentario: '' },
-  });
   const respostaForm = useForm<{ motivo: string; inicioSugerido: string }>({ defaultValues: { motivo: '', inicioSugerido: '' } });
   const conviteForm = useForm<{ aluno: string }>({ defaultValues: { aluno: '' } });
   const [aberto, definirAberto] = useState(false);
@@ -26,6 +24,7 @@ export function CartaoSessao({
     definirEditando(false);
   });
   const ausencia = faltas.find((f) => f.sessao === sessao.identificador && f.papel === 'MONITOR');
+  const faltaPropria = faltas.some((f) => f.sessao === sessao.identificador && f.pessoa === contexto.usuario);
   const aluno = detalhe?.agregado.alunos.includes(contexto.usuario) ?? false;
   const encerrada = !sessao.cancelada && new Date(sessao.fim) <= new Date();
   const prazo = new Date(sessao.fim).getTime() + 30 * 86400000 >= Date.now();
@@ -177,47 +176,9 @@ export function CartaoSessao({
           </div>
         </form>
       )}
-      {aluno &&
-        encerrada &&
-        !ausencia &&
-        new Date(sessao.fim).getTime() + 7 * 86400000 >= Date.now() && (
-          <details className="faq-item">
-            <summary>Avaliar sessão</summary>
-            <form
-              className="form-grid"
-              onSubmit={avaliacao.handleSubmit((v) =>
-                acao.mutate({
-                  caminho: 'monitoria/avaliacao/registrar',
-                  corpo: {
-                    sessao: sessao.identificador,
-                    nota: Number(v.nota),
-                    comentario: v.comentario,
-                  },
-                }),
-              )}
-            >
-              <div className="field">
-                <label htmlFor={`nota-${sessao.identificador}`}>Nota</label>
-                <select id={`nota-${sessao.identificador}`} {...avaliacao.register('nota')}>
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="field full">
-                <label htmlFor={`comentario-${sessao.identificador}`}>Comentário</label>
-                <textarea
-                  id={`comentario-${sessao.identificador}`}
-                  maxLength={1000}
-                  {...avaliacao.register('comentario')}
-                />
-              </div>
-              <button className="button button-primary" disabled={acao.isPending}>
-                Enviar avaliação
-              </button>
-            </form>
-          </details>
-        )}
+      {(aluno || monitor) && encerrada && !ausencia && !faltaPropria && (
+        <AvaliacoesDaSessao sessao={sessao.identificador} />
+      )}
     </article>
   );
 }

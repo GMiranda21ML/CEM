@@ -27,6 +27,7 @@ public final class AvaliacaoServico
 	public static final String SEM_PARTICIPACAO = "Somente participantes da sessão podem avaliá-la";
 	public static final String PRAZO_ENCERRADO = "O prazo de sete dias para avaliar a sessão foi encerrado";
 	public static final String OUTRO_AUTOR = "Somente o autor pode editar a avaliação";
+	public static final int PRAZO_DIAS = 7;
 
 	private final IAvaliacaoRepositorio repositorio;
 	private final ISessaoAvaliacaoServico sessaoServico;
@@ -46,25 +47,24 @@ public final class AvaliacaoServico
 	@Override
 	public AvaliacaoAutorizacoes criarAutorizacoes(Optional<AvaliacaoIdentificador> identificador) {
 		Objects.requireNonNull(identificador);
-		var participante = getSegurancaServico().possuiAutorizacao(Autorizacao.ALUNO.name())
-				|| getSegurancaServico().possuiAutorizacao(Autorizacao.PROFESSOR.name());
-		var autoria = identificador.isEmpty() || !repositorio.existePorIdentificador(identificador.get())
-				|| repositorio.buscarPorIdentificador(identificador.get()).getAutor().equals(usuarioAtual());
-		return new AvaliacaoAutorizacoes(false, participante && autoria, false, false, participante,
-				participante && autoria);
+		var participante = getSegurancaServico().possuiAutorizacao(Autorizacao.ALUNO.name());
+		var autoria = participante && (identificador.isEmpty() || !repositorio.existePorIdentificador(identificador.get())
+				|| repositorio.buscarPorIdentificador(identificador.get()).getAutor().equals(usuarioAtual()));
+		return new AvaliacaoAutorizacoes(false, autoria, false, false, participante, autoria);
 	}
 
 	public Avaliacao registrar(SessaoIdentificador sessao, int nota, @Nullable String comentario) {
 		Objects.requireNonNull(sessao);
 		validarAutorizacao(Optional.empty(), AvaliacaoAutorizacoes::getRegistrar);
 		var autor = usuarioAtual();
-		validarInexistencia(chave -> repositorio.existePorSessaoEAutor(chave, autor), sessao,
-				AVALIACAO_EXISTENTE_MODELO);
 		var agora = relogioServico.agora();
 		var sessaoAvaliavel = sessaoServico.buscarParaAvaliacao(sessao, autor);
+		var sessaoCanonica = sessaoAvaliavel.sessao();
+		validarInexistencia(chave -> repositorio.existePorSessaoEAutor(chave, autor), sessaoCanonica,
+				AVALIACAO_EXISTENTE_MODELO);
 		validarSessao(sessaoAvaliavel, agora, true);
-		var avaliacao = new Avaliacao(Optional.empty(), sessao, autor, sessaoAvaliavel.perfil(), nota, comentario, agora,
-				agora);
+		var avaliacao = new Avaliacao(Optional.empty(), sessaoCanonica, autor, sessaoAvaliavel.perfil(), nota,
+				comentario, agora, agora);
 		return repositorio.incluir(avaliacao);
 	}
 
@@ -80,10 +80,13 @@ public final class AvaliacaoServico
 		repositorio.alterar(avaliacao.editar(nota, comentario, agora));
 	}
 
-	public void validarConsultaDaSessao(SessaoIdentificador sessao) {
+	public boolean validarConsultaDaSessao(SessaoIdentificador sessao) {
 		Objects.requireNonNull(sessao);
 		validarAutorizacao(Optional.empty(), AvaliacaoAutorizacoes::getRegistrar);
-		validarSessao(sessaoServico.buscarParaAvaliacao(sessao, usuarioAtual()), relogioServico.agora(), false);
+		var agora = relogioServico.agora();
+		var sessaoAvaliavel = sessaoServico.buscarParaAvaliacao(sessao, usuarioAtual());
+		validarSessao(sessaoAvaliavel, agora, false);
+		return prazoAberto(sessaoAvaliavel, agora);
 	}
 
 	private void validarSessao(SessaoAvaliavel sessao, LocalDateTime agora, boolean validarPrazo) {
@@ -92,8 +95,12 @@ public final class AvaliacaoServico
 		Validate.validState(sessao.realizada() && !sessao.realizadaEm().isAfter(agora), SESSAO_NAO_REALIZADA);
 		Validate.validState(sessao.participou(), SEM_PARTICIPACAO);
 		if (validarPrazo) {
-			Validate.validState(!agora.isAfter(sessao.realizadaEm().plusDays(7)), PRAZO_ENCERRADO);
+			Validate.validState(prazoAberto(sessao, agora), PRAZO_ENCERRADO);
 		}
+	}
+
+	private static boolean prazoAberto(SessaoAvaliavel sessao, LocalDateTime agora) {
+		return !agora.isAfter(sessao.realizadaEm().plusDays(PRAZO_DIAS));
 	}
 
 	private UsuarioIdentificador usuarioAtual() {

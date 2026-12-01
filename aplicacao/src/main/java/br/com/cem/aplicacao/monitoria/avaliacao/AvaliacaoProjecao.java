@@ -2,6 +2,7 @@ package br.com.cem.aplicacao.monitoria.avaliacao;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
@@ -23,10 +24,18 @@ public final class AvaliacaoProjecao implements IProjecao<Avaliacao> {
 	private final @Nullable String comentario;
 	private final LocalDateTime registradaEm;
 	private final LocalDateTime atualizadaEm;
+	private final Optional<String> disciplina;
 
 	public AvaliacaoProjecao(AvaliacaoIdentificador identificador, SessaoIdentificador sessao,
 			UsuarioIdentificador autor, String autorNome, AvaliacaoPerfil perfil, int nota, @Nullable String comentario,
 			LocalDateTime registradaEm, LocalDateTime atualizadaEm) {
+		this(identificador, sessao, autor, autorNome, perfil, nota, comentario, registradaEm, atualizadaEm,
+				Optional.empty());
+	}
+
+	private AvaliacaoProjecao(AvaliacaoIdentificador identificador, SessaoIdentificador sessao,
+			UsuarioIdentificador autor, String autorNome, AvaliacaoPerfil perfil, int nota, @Nullable String comentario,
+			LocalDateTime registradaEm, LocalDateTime atualizadaEm, Optional<String> disciplina) {
 		this.identificador = Objects.requireNonNull(identificador);
 		this.sessao = Objects.requireNonNull(sessao);
 		this.autor = Objects.requireNonNull(autor);
@@ -36,13 +45,24 @@ public final class AvaliacaoProjecao implements IProjecao<Avaliacao> {
 		this.comentario = comentario;
 		this.registradaEm = Objects.requireNonNull(registradaEm);
 		this.atualizadaEm = Objects.requireNonNull(atualizadaEm);
+		this.disciplina = Objects.requireNonNull(disciplina);
 	}
 
 	public AvaliacaoProjecao(Long identificador, String sessao, Long autor, String autorNome, AvaliacaoPerfil perfil,
 			int nota, @Nullable String comentario, LocalDateTime registradaEm, LocalDateTime atualizadaEm) {
+		this(identificador, sessao, autor, autorNome, perfil, nota, comentario, registradaEm, atualizadaEm, null);
+	}
+
+	public AvaliacaoProjecao(Long identificador, String sessao, Long autor, String autorNome, AvaliacaoPerfil perfil,
+			int nota, @Nullable String comentario, LocalDateTime registradaEm, LocalDateTime atualizadaEm,
+			@Nullable String disciplina) {
 		this(new AvaliacaoIdentificador(identificador.toString()), new SessaoIdentificador(sessao),
 				new UsuarioIdentificador(autor.toString()), autorNome, perfil, nota, comentario, registradaEm,
-				atualizadaEm);
+				atualizadaEm, Optional.ofNullable(disciplina));
+	}
+
+	public Optional<String> getDisciplina() {
+		return disciplina;
 	}
 
 	public AvaliacaoIdentificador getIdentificador() {
