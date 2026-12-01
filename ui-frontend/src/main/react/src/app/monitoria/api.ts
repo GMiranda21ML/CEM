@@ -15,6 +15,7 @@ export interface Sessao {
   respostas?: RespostaSessao[];
   inicioAnterior?: string | null;
 }
+export type SessaoProjecao = Omit<Sessao, 'alunos' | 'respostas'>;
 export type SituacaoRespostaSessao = 'SEM_RESPOSTA' | 'VAI_PARTICIPAR' | 'NAO_VAI_PARTICIPAR';
 export interface RespostaSessao {
   aluno: string;
@@ -60,7 +61,7 @@ export interface Contexto {
   campus: { identificador: string; nome: string }[];
   cursoUsuario?: string | null;
 }
-export const consultaSessoes = () => pesquisa<Sessao>('monitoria', 'sessao');
+export const consultaSessoes = () => pesquisa<SessaoProjecao>('monitoria', 'sessao');
 export const consultaFaltas = () => pesquisa<Falta>('monitoria', 'falta');
 export const consultaDisponibilidades = () =>
   pesquisa<Disponibilidade>('monitoria', 'disponibilidade');

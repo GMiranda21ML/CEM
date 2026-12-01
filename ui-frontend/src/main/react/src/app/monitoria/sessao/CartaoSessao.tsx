@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { data, useAcao } from '../../comunicacao/api';
-import { consultaSessao, type Contexto, type Falta, type RespostaSessao, type Sessao } from '../api';
+import { consultaSessao, type Contexto, type Falta, type RespostaSessao, type SessaoProjecao } from '../api';
 export function CartaoSessao({
   sessao,
   contexto,
   faltas,
 }: {
-  sessao: Sessao;
+  sessao: SessaoProjecao;
   contexto: Contexto;
   faltas: Falta[];
 }) {
@@ -36,7 +36,16 @@ export function CartaoSessao({
   const respostas: RespostaSessao[] = detalhe?.agregado.respostas ?? [];
   const minhaResposta = respostas.find((r) => r.aluno === contexto.usuario);
   const monitor = sessao.monitor === contexto.usuario;
-  const convidados = contexto.pessoas.filter((p) => p.papel === 'ALUNO' && p.identificador !== sessao.monitor && !sessao.alunos.includes(p.identificador) && (!contexto.pessoas.find((m) => m.identificador === sessao.monitor)?.curso || p.curso === contexto.pessoas.find((m) => m.identificador === sessao.monitor)?.curso));
+  const cursoMonitor = contexto.pessoas.find((p) => p.identificador === sessao.monitor)?.curso;
+  const convidados = detalhe
+    ? contexto.pessoas.filter(
+        (p) =>
+          p.papel === 'ALUNO' &&
+          p.identificador !== sessao.monitor &&
+          !detalhe.agregado.alunos.includes(p.identificador) &&
+          (!cursoMonitor || p.curso === cursoMonitor),
+      )
+    : [];
   return (
     <article className="item-card">
       <div className="item-card-head">

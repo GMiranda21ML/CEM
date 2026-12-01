@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { clienteConsultas } from '../../../d5';
+import { clienteConsultas, useAutenticacao } from '../../../d5';
 import { data, useAcao } from '../../comunicacao/api';
 import {
   consultaContexto,
@@ -21,6 +21,7 @@ export async function loader() {
   return null;
 }
 export function FaltasEReposicao() {
+  const { autorizacoes } = useAutenticacao();
   const { data: contexto } = useSuspenseQuery(consultaContexto);
   const { data: faltas } = useSuspenseQuery(consultaFaltas());
   const { data: sessoes } = useSuspenseQuery(consultaSessoes());
@@ -31,10 +32,18 @@ export function FaltasEReposicao() {
     (s) =>
       !s.cancelada &&
       new Date(s.fim) <= new Date() &&
-      (s.monitor === contexto.usuario || s.professor === contexto.usuario),
+      (s.monitor === contexto.usuario ||
+        s.professor === contexto.usuario ||
+        (autorizacoes.includes('ALUNO') &&
+          new Date(s.fim).getTime() + 30 * 86400000 >= Date.now())),
   );
   const selecionada = sessaoId || realizadas[0]?.identificador || '';
   const { data: detalhe, isError: erroSessao } = useQuery(consultaSessao(selecionada));
+  const gestorDaSelecionada =
+    detalhe &&
+    (detalhe.agregado.monitor === contexto.usuario ||
+      detalhe.agregado.professor === contexto.usuario);
+  const participanteDaSelecionada = detalhe?.agregado.alunos.includes(contexto.usuario) ?? false;
   const {
     data: sugestoes,
     isFetching: buscando,
@@ -51,10 +60,7 @@ export function FaltasEReposicao() {
   const nome = (id: string) => contexto.pessoas.find((p) => p.identificador === id)?.nome ?? id;
   const obterSessao = (id: string) =>
     sessoes.resultado.projecoes.find((s) => s.identificador === id);
-  const lista = faltas.resultado.projecoes.filter((f) => {
-    const s = obterSessao(f.sessao);
-    return s && (s.monitor === contexto.usuario || s.professor === contexto.usuario);
-  });
+  const lista = faltas.resultado.projecoes;
   const totais = new Map<
     string,
     { pessoa: string; papel: string; disciplina: string; total: number }
@@ -129,7 +135,8 @@ export function FaltasEReposicao() {
                       ))}
                     </select>
                     <small>
-                      Só sessões já realizadas de que você é monitor ou professor da disciplina.
+                      Monitor e professor registram faltas dos participantes. O aluno pode relatar a
+                      ausência do monitor em sua sessão até 30 dias após o encerramento.
                     </small>
                   </div>
                   <div className="field full">
@@ -140,16 +147,17 @@ export function FaltasEReposicao() {
                       {...formulario.register('pessoa', { required: !edicao })}
                     >
                       <option value="">Selecione</option>
-                      {detalhe && (
+                      {detalhe && (gestorDaSelecionada || participanteDaSelecionada) && (
                         <>
                           <option value={`MONITOR|${detalhe.agregado.monitor}`}>
                             Monitor: {nome(detalhe.agregado.monitor)}
                           </option>
-                          {detalhe.agregado.alunos.map((id) => (
-                            <option value={`ALUNO|${id}`} key={id}>
-                              Aluno: {nome(id)}
-                            </option>
-                          ))}
+                          {gestorDaSelecionada &&
+                            detalhe.agregado.alunos.map((id) => (
+                              <option value={`ALUNO|${id}`} key={id}>
+                                Aluno: {nome(id)}
+                              </option>
+                            ))}
                         </>
                       )}
                     </select>
@@ -187,7 +195,9 @@ export function FaltasEReposicao() {
               </div>
             </form>
           ) : (
-            <p className="empty">Nenhuma sessão realizada</p>
+            <p className="empty">
+              Nenhuma sessão realizada disponível para registrar falta com seu perfil.
+            </p>
           )}
         </section>
         <section className="panel">
@@ -268,13 +278,16 @@ export function FaltasEReposicao() {
                           <span className="tiny">
                             Reposição em {data(reposicao.inicio)} {reposicao.inicio.slice(11, 16)}
                           </span>
-                        ) : (
+                        ) : s &&
+                          (s.monitor === contexto.usuario || s.professor === contexto.usuario) ? (
                           <button
                             className="button button-secondary button-small"
                             onClick={() => definirSugestao(f.identificador)}
                           >
                             Sugerir reposição
                           </button>
+                        ) : (
+                          '—'
                         )
                       ) : (
                         '—'

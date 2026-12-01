@@ -6,6 +6,8 @@ Todas as operações exigem autenticação; POST também exige CSRF. As pesquisa
 
 Tela: `/monitoria/falta/pesquisa`. GET `/backend/monitoria/falta/pesquisa` respeita a participação e a autoria: monitor e professor veem as faltas de suas sessões; a coordenação pode acompanhá-las. Alunos também consultam relatos de ausência do monitor nas sessões a que estão vinculados.
 
+A tabela e os totais exibem as faltas autorizadas retornadas pelo backend, inclusive os relatos consultados pelo aluno e as faltas acompanhadas pela coordenação. O formulário oferece ao aluno suas sessões encerradas há até trinta dias para relatar somente ausência do monitor. Monitor e professor podem registrar faltas dos participantes das sessões sob sua responsabilidade. Somente esses responsáveis recebem a ação de sugerir e agendar reposição de falta de aluno. A ausência de sessões elegíveis ao registro não oculta o histórico de faltas.
+
 Sem busca, o frontend omite o parâmetro `texto`. Na pesquisa de faltas, `texto` ausente, vazio ou composto somente de espaços significa ausência de filtro, incluindo registros sem observação. Após registrar, editar ou excluir uma falta, a tela atualiza a tabela, os totais e as consultas de reposição. A tabela apresenta sessão, faltoso, autoria, observação opcional e a ação `Sugerir reposição` para faltas de aluno sem reposição ativa, conforme o protótipo.
 
 POST `/backend/monitoria/falta/registrar`:
@@ -37,6 +39,8 @@ GET `/backend/monitoria/alerta/1/contagem` retorna a contagem atual, inclusive a
 O projeto anterior ainda não implementava sessões nem disponibilidade: a integração de avaliações lançava uma exceção de funcionalidade pendente. Foi acrescentado o suporte persistente a esses dados, sem simular agendas ou disponibilidades. Tela: `/monitoria/sessao/pesquisa`.
 
 GET `/backend/monitoria/sessao/contexto` fornece o usuário atual, nomes dos participantes visíveis e os campi ativos. Somente a coordenação recebe o catálogo completo de pessoas. GET `/backend/monitoria/sessao/pesquisa` lista as sessões do participante, ou todas para a coordenação. GET `/backend/monitoria/sessao/1/alteracao` carrega os participantes de uma sessão autorizada.
+
+A pesquisa retorna uma projeção da sessão, sem as coleções `alunos` e `respostas`. O cartão consulta essas coleções em `agregado` na operação de alteração. Enquanto os detalhes carregam, a lista de alunos disponíveis para convite permanece vazia; depois exclui o monitor e os alunos já vinculados.
 
 POST `/backend/monitoria/sessao/incluir`, exclusivo da coordenação enquanto os fluxos de seleção e cadastro de sessões não estão implementados:
 ```json

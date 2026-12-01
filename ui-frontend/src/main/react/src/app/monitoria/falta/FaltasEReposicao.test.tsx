@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { clienteConsultas, NotificacoesProvider } from '../../../d5';
 import { FaltasEReposicao } from './FaltasEReposicao';
+import { consultaAutenticacao, type Usuario } from '../../../d5/autenticacao';
 import type { Falta } from '../api';
 
 const sessao = {
@@ -30,24 +31,36 @@ const falta: Falta = {
   reposicao: null,
 };
 
-function preparar(registradas: Falta[]) {
+function preparar(registradas: Falta[], usuario = '132', fim = sessao.fim) {
+  clienteConsultas.setQueryData<Usuario | null>(consultaAutenticacao.queryKey, () => ({
+    usuario: 'teste@cem.edu.br',
+    autorizacoes: [usuario === '130' ? 'COORDENADOR' : 'ALUNO'],
+  }));
+  const sessaoAtual = { ...sessao, fim };
   let faltas = [...registradas];
   const fetchMock = vi.fn(async (endereco: string, opcoes?: RequestInit) => {
     const url = new URL(endereco, 'http://localhost');
     if (opcoes?.method === 'POST') {
-      if (url.pathname.endsWith('/registrar')) faltas = [falta];
+      if (url.pathname.endsWith('/registrar'))
+        faltas = [
+          {
+            ...falta,
+            ...JSON.parse(String(opcoes.body)),
+            autor: usuario,
+          },
+        ];
       return new Response(null, { status: 204 });
     }
     if (url.pathname.endsWith('/contexto'))
       return Response.json({
-        usuario: '132',
+        usuario,
         campus: [{ identificador: '87', nome: 'Campus Central' }],
         pessoas: [
           { identificador: '132', nome: 'Monitor Teste', papel: 'ALUNO' },
           { identificador: '133', nome: 'Aluno Teste', papel: 'ALUNO' },
         ],
       });
-    if (url.pathname.endsWith('/alteracao')) return Response.json({ agregado: sessao });
+    if (url.pathname.endsWith('/alteracao')) return Response.json({ agregado: sessaoAtual });
     if (url.pathname.endsWith('/sugestao'))
       return Response.json([
         { inicio: '2030-11-21T14:00:00', fim: '2030-11-21T15:00:00', campus: '87' },
@@ -56,7 +69,7 @@ function preparar(registradas: Falta[]) {
       ? url.searchParams.has('texto')
         ? faltas.filter((f) => f.observacao !== null)
         : faltas
-      : [sessao];
+      : [sessaoAtual];
     return Response.json({ resultado: { projecoes, total: projecoes.length } });
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -77,6 +90,62 @@ function preparar(registradas: Falta[]) {
 afterEach(() => {
   clienteConsultas.clear();
   vi.unstubAllGlobals();
+});
+
+it('mostra ao aluno o relato do monitor e permite apenas registrar ausência do monitor em sessão recente', async () => {
+  const relato: Falta = {
+    ...falta,
+    pessoa: '132',
+    papel: 'MONITOR',
+    autor: '133',
+    observacao: 'não compareceu',
+  };
+  preparar([relato], '133', new Date(Date.now() - 86400000).toISOString());
+  expect(await screen.findByText('não compareceu')).toBeInTheDocument();
+  expect(screen.getByLabelText('Sessão realizada *')).toBeInTheDocument();
+  expect(await screen.findByRole('option', { name: 'Monitor: Monitor Teste' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Aluno: Aluno Teste' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Editar falta de Monitor Teste' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Sugerir reposição' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Nenhuma falta')).not.toBeInTheDocument();
+});
+
+it('preserva o histórico do aluno após 30 dias sem oferecer novo relato', async () => {
+  preparar(
+    [{ ...falta, pessoa: '132', papel: 'MONITOR', autor: '133', observacao: 'Relato antigo' }],
+    '133',
+  );
+  expect(await screen.findByText('Relato antigo')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Sessão realizada *')).not.toBeInTheDocument();
+});
+
+it('mostra à coordenação as faltas retornadas pelo backend sem oferecer agendamento', async () => {
+  preparar([falta], '130');
+  expect(await screen.findAllByText('Aluno Teste', { selector: 'td' })).toHaveLength(2);
+  expect(screen.queryByText('Nenhuma falta registrada')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Sugerir reposição' })).not.toBeInTheDocument();
+});
+
+it('atualiza faltas e totais depois de o aluno relatar ausência do monitor', async () => {
+  const fetchMock = preparar([], '133', new Date(Date.now() - 86400000).toISOString());
+  await screen.findByRole('option', { name: 'Monitor: Monitor Teste' });
+  await userEvent.selectOptions(screen.getByLabelText('Quem faltou? *'), 'MONITOR|132');
+  await userEvent.type(screen.getByLabelText('Observação'), 'Ausência relatada pelo aluno');
+  await userEvent.click(screen.getByRole('button', { name: 'Registrar falta' }));
+  expect(await screen.findByText('Ausência relatada pelo aluno')).toBeInTheDocument();
+  expect(screen.queryByText('Nenhuma falta')).not.toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/backend/monitoria/falta/registrar',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        sessao: '74',
+        pessoa: '132',
+        papel: 'MONITOR',
+        observacao: 'Ausência relatada pelo aluno',
+      }),
+    }),
+  );
 });
 
 it('mostra falta sem observação, seus participantes e a ação de reposição', async () => {
