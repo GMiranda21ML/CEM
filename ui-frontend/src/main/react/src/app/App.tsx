@@ -81,7 +81,7 @@ export function App() {
                   )}
                   {(autorizacoesDe('sessao')?.buscar || autorizacoes.includes('ALUNO')) && (
                     <ItemMenu caminho="/monitoria/sessao/pesquisa">
-                      {autorizacoes.includes('COORDENADOR') ? 'Agenda de reposição' : 'Minhas sessões'}
+                      {autorizacoes.includes('COORDENADOR') ? 'Acompanhamento de sessões' : 'Minhas sessões'}
                     </ItemMenu>
                   )}
                   {autorizacoesDe('avaliacao')?.buscar && (
@@ -111,7 +111,7 @@ export function App() {
                   {autorizacoesDe('acompanhamento')?.buscar && (
                     <>
                       <ItemMenu caminho="/monitoria/acompanhamento/pesquisa">
-                        Acompanhamentos
+                        {autorizacoes.includes('COORDENADOR') ? 'Acompanhamento de progresso' : 'Acompanhamentos'}
                       </ItemMenu>
                       <ItemMenu caminho="/monitoria/acompanhamento/relatorios">
                         {(autorizacoesDe('acompanhamento') as {

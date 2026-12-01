@@ -85,7 +85,7 @@ export function AgendaDeReposicao() {
       <div className="page-header">
         <div>
           <span className="eyebrow">MONITORIA</span>
-          <h1>{coordenador ? 'Agenda de reposição' : 'Minhas sessões e disponibilidade'}</h1>
+          <h1>{coordenador ? 'Acompanhamento de sessões' : 'Minhas sessões e disponibilidade'}</h1>
           <p>
             {coordenador
               ? 'Cadastre as sessões que originam as faltas e a disponibilidade semanal dos monitores.'

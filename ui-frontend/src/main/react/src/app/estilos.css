@@ -34,6 +34,7 @@
 .status-badge.pendente { background: #fff1cd; color: #866318; }
 .status-badge.reprovada { background: #fde9e8; color: #a7433d; }
 .pendencias-inicio { margin-bottom: 18px; }
+.pendencias-inicio > .panel + .panel { margin-top: 0; }
 .home-card { display: block; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); text-decoration: none; }
 .home-card:hover { border-color: #9fd9cf; }
 .home-card > b { display: block; font-size: 30px; letter-spacing: -.03em; }
