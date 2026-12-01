@@ -67,6 +67,13 @@ export const rotas = [
             },
           },
           {
+            path: 'monitoria/avaliacao/painel',
+            lazy: async () => {
+              const modulo = await import('./monitoria/avaliacao/AvaliarSessoes');
+              return { Component: modulo.AvaliarSessoes, loader: modulo.loader };
+            },
+          },
+          {
             path: 'monitoria/selecao/pesquisa',
             lazy: async () => {
               const modulo = await import('./monitoria/selecao/MinhasSelecoes');

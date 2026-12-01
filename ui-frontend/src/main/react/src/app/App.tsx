@@ -84,6 +84,9 @@ export function App() {
                       {autorizacoes.includes('COORDENADOR') ? 'Agenda de reposição' : 'Minhas sessões'}
                     </ItemMenu>
                   )}
+                  {autorizacoesDe('avaliacao')?.buscar && (
+                    <ItemMenu caminho="/monitoria/avaliacao/painel">Avaliar sessões</ItemMenu>
+                  )}
                   {autorizacoesDe('disponibilidade')?.incluir && (
                     <ItemMenu caminho="/monitoria/sessao/pesquisa#disponibilidade">Minha disponibilidade</ItemMenu>
                   )}
