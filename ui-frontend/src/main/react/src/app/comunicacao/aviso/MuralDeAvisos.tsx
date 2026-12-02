@@ -36,10 +36,6 @@ export function MuralDeAvisos() {
         <div>
           <span className="eyebrow">COMUNICAÇÃO</span>
           <h1>{gerenciar ? 'Gerenciamento de avisos' : 'Mural de avisos'}</h1>
-          <p>
-            Publique comunicados para alunos, monitores e professores. Avisos expirados saem do
-            mural automaticamente; a remoção é lógica (inativar).
-          </p>
         </div>
         {publicar && !edicao && (
           <button className="button button-primary" onClick={() => editar('novo')}>

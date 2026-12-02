@@ -92,9 +92,6 @@ function FormularioAbrir({ aoConcluir }: { aoConcluir: () => void }) {
   return (
     <section className="panel">
       <h2>Abrir acompanhamento</h2>
-      <p className="panel-sub">
-        Selecione um aluno ativo do mesmo curso da disciplina em que você atua como monitor.
-      </p>
       {!opcoes.length ? (
         <p className="empty">
           Não há novos pares de aluno e disciplina disponíveis para abertura de acompanhamento.
@@ -399,10 +396,6 @@ export function Acompanhamentos() {
         <div>
           <span className="eyebrow">Monitoria · F013</span>
           <h1>Acompanhamentos de progresso</h1>
-          <p>
-            Defina metas de nota e frequência por aluno e acompanhe os resultados consolidados ao
-            longo das sessões.
-          </p>
         </div>
       </div>
 

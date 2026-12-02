@@ -75,10 +75,14 @@ it('permite ao aluno consultar o FAQ e enviar dúvida sem controles de gestão',
   );
 });
 
-it('permite à coordenação cadastrar pergunta e resposta com situação ativa', async () => {
+it.each(['COORDENADOR', 'PROFESSOR'])('permite ao perfil %s cadastrar pergunta e resposta com situação ativa', async (perfil) => {
   const fetchMock = preparar(true);
+  clienteConsultas.setQueryData<Usuario | null>(consultaAutenticacao.queryKey, (atual) =>
+    atual ? { ...atual, autorizacoes: [perfil] } : atual,
+  );
   montar(<Faq />);
   await screen.findByRole('heading', { name: 'Gerenciar FAQ' });
+  expect(screen.queryByRole('button', { name: 'Enviar pergunta' })).not.toBeInTheDocument();
   await userEvent.type(screen.getByLabelText('Pergunta *'), 'Onde ocorre a monitoria?');
   await userEvent.type(screen.getByLabelText('Resposta *'), 'No Campus Central.');
   await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }));

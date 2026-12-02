@@ -88,21 +88,11 @@ export function FaltasEReposicao() {
         <div>
           <span className="eyebrow">MONITORIA</span>
           <h1>Faltas e reposição</h1>
-          <p>
-            Registre, edite e exclua faltas de alunos e do monitor. Para faltas de aluno, o sistema
-            sugere horários de reposição; ao chegar a 3 faltas na disciplina, o coordenador recebe
-            um alerta.
-          </p>
         </div>
       </div>
       <div className="content-grid">
         <section className="panel">
           <h2>{edicao ? 'Editar falta' : 'Registrar falta'}</h2>
-          <p className="panel-sub">
-            {edicao
-              ? `${nome(edicao.pessoa)} · ${edicao.papel.toLowerCase()}`
-              : 'Informe quem faltou na sessão.'}
-          </p>
           {realizadas.length || edicao ? (
             <form
               className="form-grid"
@@ -206,7 +196,6 @@ export function FaltasEReposicao() {
         </section>
         <section className="panel">
           <h2>Total de faltas por pessoa</h2>
-          <p className="panel-sub">Limite de tolerância: 3 faltas por disciplina.</p>
           <div className="list-table-wrap">
             <table className="list-table">
               <thead>
@@ -242,9 +231,6 @@ export function FaltasEReposicao() {
       </div>
       <section className="panel">
         <h2>Faltas registradas</h2>
-        <p className="panel-sub">
-          Quem registrou pode editar ou excluir; o professor da disciplina também.
-        </p>
         <div className="list-table-wrap">
           <table className="list-table">
             <thead>

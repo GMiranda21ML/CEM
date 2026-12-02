@@ -89,17 +89,12 @@ export function Coordenadores() {
         <div>
           <div className="eyebrow">Área do administrador</div>
           <h1>Coordenadores</h1>
-          <p>
-            O super administrador convida os coordenadores. Cada convite manda um e-mail com código
-            de verificação; o coordenador cria a própria conta com ele.
-          </p>
         </div>
       </div>
 
       <div className="content-grid">
         <section className="panel">
           <h2>Convidar coordenador</h2>
-          <p className="panel-sub">O código vale 7 dias.</p>
           <form className="form-grid" onSubmit={handleSubmit((dados) => convidarCoordenador.mutate(dados))} noValidate>
             <div className="field full">
               <label htmlFor="email">E-mail institucional do coordenador *</label>

@@ -12,6 +12,14 @@ Funcionalidade: pergunta
     Quando envio uma dúvida com apenas dois caracteres
     Então a dúvida curta é recusada
 
+  Cenário: Professor não envia dúvidas pelo fluxo dos alunos
+    Quando um professor tenta enviar uma dúvida
+    Então o envio pelo professor é recusado
+
+  Cenário: Professor responde dúvida de aluno
+    Quando um professor responde uma pergunta pendente de outro autor
+    Então a pergunta é respondida e publicada no FAQ
+
   Cenário: Resposta definitiva preservada
     Quando respondo uma pergunta e tento tratá-la novamente
     Então a primeira resposta permanece e as novas alterações são recusadas

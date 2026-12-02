@@ -63,11 +63,6 @@ export function Faq() {
         <div>
           <span className="eyebrow">COMUNICAÇÃO</span>
           <h1>{gerenciar ? 'Gerenciar FAQ' : 'Ajuda (FAQ)'}</h1>
-          <p>
-            {gerenciar
-              ? 'Crie, edite, inative e exclua perguntas frequentes e responda as dúvidas enviadas pelos alunos.'
-              : 'Perguntas frequentes sobre a monitoria. Não achou sua dúvida? Envie uma pergunta para a coordenação.'}
-          </p>
         </div>
       </div>
       <div className="content-grid">
@@ -81,11 +76,6 @@ export function Faq() {
                     ? 'Responder pergunta de aluno'
                     : 'Nova pergunta'}
               </h2>
-              <p className="panel-sub">
-                {origem
-                  ? 'Ao salvar, a resposta é publicada no FAQ e enviada ao autor.'
-                  : 'A pergunta não pode se repetir.'}
-              </p>
               <form
                 className="form-grid"
                 onSubmit={cadastro.handleSubmit((v) => {
@@ -190,7 +180,6 @@ export function Faq() {
         {gerenciar ? (
           <section className="panel">
             <h2>Entradas do FAQ</h2>
-            <p className="panel-sub">Inativas não aparecem para alunos.</p>
             <div className="toolbar">
               <div className="field">
                 <label htmlFor="faq-busca">Buscar</label>
@@ -270,7 +259,6 @@ export function Faq() {
           <div className="column-stack">
             <section className="panel">
               <h2>{minhaEdicao ? 'Editar minha pergunta' : 'Enviar uma pergunta'}</h2>
-              <p className="panel-sub">A coordenação responde e pode publicar no FAQ.</p>
               <form
                 className="form-grid"
                 onSubmit={duvida.handleSubmit((v) =>

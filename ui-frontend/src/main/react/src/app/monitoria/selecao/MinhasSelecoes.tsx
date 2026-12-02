@@ -125,10 +125,6 @@ function FormularioSelecao({
   return (
     <section className="panel">
       <h2>{emEdicao ? `Editar seleção · ${emEdicao.disciplinaNome}` : 'Abrir seleção de monitor'}</h2>
-      <p className="panel-sub">
-        Defina vagas, prazo de inscrição, CR mínimo, pesos (soma igual a 100%) e patamar mínimo de
-        aprovação.
-      </p>
       <form
         className="form-grid"
         onSubmit={handleSubmit((dados) => salvar.mutate(dados))}
@@ -288,10 +284,6 @@ export function MinhasSelecoes() {
         <div>
           <span className="eyebrow">Monitoria · F006</span>
           <h1>Seleções de monitoria</h1>
-          <p>
-            Gerencie editais por disciplina, acompanhe inscrições no semestre e libere a avaliação
-            após o término do prazo.
-          </p>
         </div>
       </div>
 

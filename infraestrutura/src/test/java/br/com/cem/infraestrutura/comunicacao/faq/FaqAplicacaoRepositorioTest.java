@@ -145,5 +145,8 @@ class FaqAplicacaoRepositorioTest {
 										Optional.empty(),
 										Optional.of("%")))
 						.getTotal());
+		when(seguranca.possuiAutorizacao("PROFESSOR")).thenReturn(true);
+		assertEquals(totalAnterior + 2, aplicacao.pesquisar(new FaqConsulta(
+				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100), Optional.empty())).getTotal());
 	}
 }

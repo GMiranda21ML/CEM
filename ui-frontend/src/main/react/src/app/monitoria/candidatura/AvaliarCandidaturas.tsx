@@ -204,10 +204,6 @@ export function AvaliarCandidaturas() {
         <div>
           <span className="eyebrow">Monitoria · Professor responsável</span>
           <h1>Avaliação e classificação de candidatos</h1>
-          <p>
-            Registre notas de entrevista e aprove ou reprove candidatos seguindo a classificação e
-            o limite de vagas após o prazo de inscrição.
-          </p>
         </div>
         <Link className="button button-ghost" to="/monitoria/selecao/pesquisa">
           Voltar para seleções

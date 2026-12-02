@@ -22,6 +22,7 @@ public final class FaqStepDefinitions {
 	private final FaqServico servico = new FaqServico(seguranca, repositorio);
 	private RuntimeException excecaoCapturada;
 	private boolean consultaPermitida;
+	private Faq entrada;
 
 	@Dado("o ambiente de faq preparado")
 	public void preparar() {
@@ -72,6 +73,27 @@ public final class FaqStepDefinitions {
 	public void verificarAutorizacaoCadastro() {
 		assertInstanceOf(NaoAutorizadoExcecao.class, excecaoCapturada);
 		verify(repositorio, never()).incluir(any());
+	}
+
+	@Quando("um professor cadastra uma entrada do FAQ")
+	public void cadastrarComoProfessor() {
+		when(seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name())).thenReturn(true);
+		when(repositorio.incluir(any())).thenAnswer(chamada -> chamada.getArgument(0));
+		entrada = servico.incluir(new Faq(Optional.empty(), "Como participar?", "Consulte as sessões.", true));
+	}
+
+	@Então("a entrada é cadastrada e o professor pode gerenciar entradas inativas")
+	public void verificarGestaoProfessor() {
+		assertEquals("Como participar?", entrada.getPergunta());
+		verify(repositorio).incluir(any());
+		var id = new FaqIdentificador("1");
+		when(repositorio.existePorIdentificador(id)).thenReturn(true);
+		when(repositorio.buscarPorIdentificador(id)).thenReturn(new Faq(Optional.of(id), "Pergunta?", "Resposta", false));
+		var autorizacoes = servico.criarAutorizacoes(Optional.of(id));
+		assertTrue(autorizacoes.getBuscar());
+		assertTrue(autorizacoes.getAlterar());
+		assertTrue(autorizacoes.getExcluir());
 	}
 
 	@Quando("consulto as autorizações de leitura do FAQ")

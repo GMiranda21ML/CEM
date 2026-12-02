@@ -36,10 +36,6 @@ export function Login() {
       <section className="login-card">
         <div className="eyebrow">Central de Monitoria e Mentoria</div>
         <h1>Entrar no CEM</h1>
-        <p className="muted">
-          Use seu e-mail institucional. Cada perfil vê apenas a sua área: aluno, professor,
-          coordenação ou administração.
-        </p>
         <form className="form-grid" onSubmit={handleSubmit((credenciais) => mutate(credenciais))} noValidate>
           <div className="field full">
             <label htmlFor="usuario">E-mail institucional *</label>

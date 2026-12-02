@@ -19,7 +19,6 @@ export function AvaliarSessoes() {
       <div className="page-header">
         <div>
           <h1>Avaliar sessões</h1>
-          <p>Avalie as sessões de que participou ou que ministrou em até sete dias.</p>
         </div>
       </div>
 

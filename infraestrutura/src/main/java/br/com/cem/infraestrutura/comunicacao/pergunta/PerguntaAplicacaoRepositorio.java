@@ -41,9 +41,10 @@ public class PerguntaAplicacaoRepositorio
 	protected Page<PerguntaProjecao> pesquisar(PerguntaConsulta consulta, Pageable pageable) {
 		Objects.requireNonNull(consulta);
 		Objects.requireNonNull(pageable);
-		boolean coordenador = seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name());
+		boolean gerenciar = seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name())
+				|| seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name());
 		return repositorioJpa.pesquisar(
-				coordenador,
+				gerenciar,
 				Long.valueOf(
 						usuarios.buscarPorEmail(new UsuarioEmail(seguranca.getUsuario()))
 								.getIdentificador()

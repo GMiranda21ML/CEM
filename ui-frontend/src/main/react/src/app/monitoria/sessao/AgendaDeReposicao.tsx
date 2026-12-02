@@ -86,18 +86,12 @@ export function AgendaDeReposicao() {
         <div>
           <span className="eyebrow">MONITORIA</span>
           <h1>{coordenador ? 'Acompanhamento de sessões' : 'Minhas sessões e disponibilidade'}</h1>
-          <p>
-            {coordenador
-              ? 'Cadastre as sessões que originam as faltas e a disponibilidade semanal dos monitores.'
-              : 'Consulte suas sessões, informe a ausência do monitor e mantenha seus horários disponíveis.'}
-          </p>
         </div>
       </div>
       <div className="content-grid">
         {(coordenador || autorizacoes.includes('ALUNO')) && (
           <section className="panel">
             <h2>Cadastrar sessão</h2>
-            <p className="panel-sub">Registre a sessão e convide alunos do curso do monitor.</p>
             <form
               className="form-grid"
               onSubmit={formSessao.handleSubmit((v) =>

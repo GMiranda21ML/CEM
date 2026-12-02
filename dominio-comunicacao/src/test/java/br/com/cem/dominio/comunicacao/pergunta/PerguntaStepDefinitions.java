@@ -95,6 +95,42 @@ public final class PerguntaStepDefinitions {
 		verify(repositorio, never()).incluir(any());
 	}
 
+	private void autenticarProfessor() {
+		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name())).thenReturn(true);
+		when(seguranca.getUsuario()).thenReturn("professor@cem.edu.br");
+		when(usuarios.buscarPorEmail(any())).thenReturn(new Usuario(
+				Optional.of(new UsuarioIdentificador("2")), "Professor", new UsuarioEmail("professor@cem.edu.br"),
+				new UsuarioSenha("Cem@2026!"), Autorizacao.PROFESSOR, null, null, UsuarioSituacao.ATIVO));
+	}
+
+	@Quando("um professor tenta enviar uma dúvida")
+	public void enviarComoProfessor() {
+		autenticarProfessor();
+		capturar(() -> servico.enviar("Como participar da monitoria?"));
+	}
+
+	@Então("o envio pelo professor é recusado")
+	public void verificarRecusaProfessor() {
+		assertInstanceOf(NaoAutorizadoExcecao.class, excecaoCapturada);
+		verify(repositorio, never()).incluir(any());
+	}
+
+	@Quando("um professor responde uma pergunta pendente de outro autor")
+	public void responderComoProfessor() {
+		autenticarProfessor();
+		servico.responder(identificador, pergunta.getTexto(), "Consulte as sessões.", true);
+	}
+
+	@Então("a pergunta é respondida e publicada no FAQ")
+	public void verificarRespostaProfessor() {
+		assertEquals("RESPONDIDA", pergunta.getSituacao());
+		assertEquals(Optional.of("Consulte as sessões."), pergunta.getResposta());
+		verify(faq).incluir(any());
+		verify(email).enviar("ana@aluno.cem.edu.br", "Sua dúvida foi respondida", "Consulte as sessões.");
+		assertFalse(servico.criarAutorizacoes(Optional.of(identificador)).getResponder());
+	}
+
 	@Quando("respondo uma pergunta e tento tratá-la novamente")
 	public void responderPergunta() {
 		when(seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name())).thenReturn(true);

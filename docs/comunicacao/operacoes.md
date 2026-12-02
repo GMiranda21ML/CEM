@@ -4,7 +4,7 @@ Todas as operações exigem sessão autenticada. Os POST usam o token do cookie 
 
 ## FAQ — F010
 
-Tela: `/comunicacao/faq/pesquisa`. GET `/backend/comunicacao/faq/pesquisa` pesquisa pergunta e resposta; para alunos e professores retorna apenas entradas ativas. A coordenação também vê as inativas. As operações padrão D5 de inclusão, alteração e exclusão estão disponíveis somente à coordenação.
+Tela: `/comunicacao/faq/pesquisa`. GET `/backend/comunicacao/faq/pesquisa` pesquisa pergunta e resposta; para alunos e monitores retorna apenas entradas ativas. A coordenação e os professores também veem as inativas e podem executar as operações padrão D5 de inclusão, alteração e exclusão.
 
 POST `/backend/comunicacao/faq/incluir`:
 ```json
@@ -13,9 +13,9 @@ POST `/backend/comunicacao/faq/incluir`:
 
 POST `/backend/comunicacao/faq/1/alterar` usa o mesmo corpo com `"identificador":"1"`; o atributo `ativo` também permite ativar e inativar. POST `/backend/comunicacao/faq/1/excluir` exclui a entrada.
 
-GET `/backend/comunicacao/pergunta/pesquisa` retorna as perguntas do autor; a coordenação recebe todas. POST `/backend/comunicacao/pergunta/enviar` recebe `{"texto":"Como confirmar minha presença na sessão?"}`. POST `/backend/comunicacao/pergunta/1/editar` usa o mesmo corpo e exige autoria e situação pendente. POST `/backend/comunicacao/pergunta/1/excluir` tem as mesmas restrições.
+GET `/backend/comunicacao/pergunta/pesquisa` retorna as perguntas do autor; a coordenação e os professores recebem todas. Somente alunos e monitores podem enviar dúvidas por esse fluxo. POST `/backend/comunicacao/pergunta/enviar` recebe `{"texto":"Como confirmar minha presença na sessão?"}`. POST `/backend/comunicacao/pergunta/1/editar` usa o mesmo corpo e exige autoria e situação pendente. POST `/backend/comunicacao/pergunta/1/excluir` tem as mesmas restrições.
 
-POST `/backend/comunicacao/pergunta/1/responder`, exclusivo da coordenação:
+POST `/backend/comunicacao/pergunta/1/responder`, permitido à coordenação e aos professores:
 ```json
 {"pergunta":"Como confirmar presença?","resposta":"Acesse Minhas sessões.","ativo":true}
 ```

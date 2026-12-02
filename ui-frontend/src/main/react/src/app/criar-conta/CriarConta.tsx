@@ -37,10 +37,6 @@ export function CriarConta() {
       <section className="login-card">
         <div className="eyebrow">Cadastro de aluno</div>
         <h1>Criar conta</h1>
-        <p className="muted">
-          Alunos criam a própria conta. O sistema confere se o domínio do e-mail pertence a uma
-          instituição liberada pela coordenação.
-        </p>
         <form className="form-grid" onSubmit={handleSubmit((dados) => mutate(dados))} noValidate>
           <div className="field full">
             <label htmlFor="nome">Nome completo *</label>

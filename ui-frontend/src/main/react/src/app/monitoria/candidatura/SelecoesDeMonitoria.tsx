@@ -137,9 +137,6 @@ function PainelSelecoesAbertas() {
   return (
     <section className="panel">
       <h2>Seleções abertas no seu curso</h2>
-      <p className="panel-sub">
-        Confira os critérios e sua elegibilidade antes de enviar a candidatura.
-      </p>
       {!selecoesAbertas.length && (
         <p className="empty">Nenhuma seleção aberta dentro do prazo para o seu curso.</p>
       )}
@@ -175,9 +172,6 @@ export function SelecoesDeMonitoria() {
         <div>
           <span className="eyebrow">Monitoria · F006</span>
           <h1>Candidaturas à monitoria</h1>
-          <p>
-            Inscreva-se nas seleções abertas do seu curso e acompanhe o resultado de cada etapa.
-          </p>
         </div>
       </div>
 

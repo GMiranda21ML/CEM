@@ -39,8 +39,9 @@ public class FaqAplicacaoRepositorio
 	protected Page<FaqProjecao> pesquisar(FaqConsulta consulta, Pageable pageable) {
 		Objects.requireNonNull(consulta);
 		Objects.requireNonNull(pageable);
-		boolean coordenador = seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name());
-		return repositorioJpa.pesquisar(coordenador, paraLike(consulta.getTexto()), pageable);
+		boolean gerenciar = seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name())
+				|| seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name());
+		return repositorioJpa.pesquisar(gerenciar, paraLike(consulta.getTexto()), pageable);
 	}
 
 	@Override

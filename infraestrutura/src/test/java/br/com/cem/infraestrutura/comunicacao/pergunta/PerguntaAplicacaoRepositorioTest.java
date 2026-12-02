@@ -134,5 +134,9 @@ class PerguntaAplicacaoRepositorioTest {
 										Optional.of(100),
 										Optional.empty()))
 						.getTotal());
+		when(seguranca.possuiAutorizacao("PROFESSOR")).thenReturn(true);
+		when(seguranca.getUsuario()).thenReturn("professor@aluno.cem.edu.br");
+		assertEquals(1, aplicacao.pesquisar(new PerguntaConsulta(
+				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100), Optional.empty())).getTotal());
 	}
 }

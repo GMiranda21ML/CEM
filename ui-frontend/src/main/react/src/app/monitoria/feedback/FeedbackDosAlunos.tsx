@@ -72,9 +72,6 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
   return (
     <section className="panel">
       <h2>Registrar feedback da sessão</h2>
-      <p className="panel-sub">
-        Disponível para sessões já realizadas pelo monitor sem falta do monitor nem do aluno.
-      </p>
 
       <form
         className="form-grid"
@@ -290,10 +287,6 @@ export function FeedbackDosAlunos() {
         <div>
           <span className="eyebrow">Monitoria · F013</span>
           <h1>Feedback dos alunos por sessão</h1>
-          <p>
-            Consulte e registre avaliações de progresso após cada sessão realizada sem falta do
-            monitor.
-          </p>
         </div>
       </div>
 

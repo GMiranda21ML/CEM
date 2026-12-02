@@ -50,7 +50,7 @@ export function Disciplinas() {
 
   return <>
     <div className="page-header"><div><div className="eyebrow">Área do coordenador</div><h1>Disciplinas e áreas</h1>
-      <p>Cadastre disciplinas, associe o curso e o professor responsável e organize por área de conhecimento.</p></div></div>
+      </div></div>
     <div className="content-grid">
       <section className="panel"><h2>{edicao ? 'Editar disciplina' : 'Cadastrar disciplina'}</h2>
         <form className="form-grid" onSubmit={handleSubmit((dados) => edicao

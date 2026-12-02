@@ -166,20 +166,12 @@ export function UsuariosEAcessos() {
         <div>
           <div className="eyebrow">Área do coordenador</div>
           <h1>Usuários e acessos</h1>
-          <p>
-            Convide professores, defina quais domínios de e-mail os alunos podem usar no cadastro e
-            mantenha os usuários: pesquisar, editar e inativar.
-          </p>
         </div>
       </div>
 
       <div className="content-grid">
         <section className="panel">
           <h2>Convidar professor</h2>
-          <p className="panel-sub">
-            O professor recebe um e-mail com código de verificação válido por 7 dias e cria a
-            própria conta.
-          </p>
           <form
             className="form-grid"
             onSubmit={formConvite.handleSubmit((dados) => convidarProfessor.mutate(dados))}
@@ -207,10 +199,6 @@ export function UsuariosEAcessos() {
 
         <section className="panel">
           <h2>Domínios de e-mail dos alunos</h2>
-          <p className="panel-sub">
-            Só e-mails desses domínios conseguem criar conta de aluno. Contas já criadas não são
-            afetadas.
-          </p>
           <div className="chips">
             {dominios.resultado.projecoes.length === 0 ? (
               <span className="tiny muted">Nenhum domínio: nenhum aluno consegue se cadastrar.</span>

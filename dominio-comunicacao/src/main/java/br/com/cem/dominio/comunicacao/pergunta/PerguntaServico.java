@@ -52,23 +52,23 @@ public final class PerguntaServico
 	@Override
 	public PerguntaAutorizacoes criarAutorizacoes(Optional<PerguntaIdentificador> identificador) {
 		Objects.requireNonNull(identificador);
-		boolean coord = papel(Autorizacao.COORDENADOR);
+		boolean gerenciar = papel(Autorizacao.COORDENADOR) || papel(Autorizacao.PROFESSOR);
 		var pergunta =
 				identificador
 						.filter(repositorio::existePorIdentificador)
 						.map(repositorio::buscarPorIdentificador);
-		boolean participante = papel(Autorizacao.ALUNO) || papel(Autorizacao.PROFESSOR);
+		boolean participante = papel(Autorizacao.ALUNO) && !gerenciar;
 		boolean proprio = pergunta.map(a -> a.getAutor().equals(usuarioAtual())).orElse(true);
 		boolean pendente = pergunta.map(Pergunta::pendente).orElse(true);
 		return new PerguntaAutorizacoes(
 				false,
-				coord || participante && proprio,
+				gerenciar || participante && proprio,
 				false,
 				participante && proprio && pendente,
 				participante,
 				participante && proprio && pendente,
-				coord && pendente,
-				coord && pendente);
+				gerenciar && pendente,
+				gerenciar && pendente);
 	}
 
 	private boolean papel(Autorizacao papel) {

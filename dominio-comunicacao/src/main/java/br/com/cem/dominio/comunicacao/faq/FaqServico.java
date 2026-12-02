@@ -33,12 +33,12 @@ public final class FaqServico
 	@Override
 	public AgregadoAutorizacoes<Faq> criarAutorizacoes(Optional<FaqIdentificador> identificador) {
 		Objects.requireNonNull(identificador);
-		boolean coord = papel(Autorizacao.COORDENADOR);
+		boolean gerenciar = papel(Autorizacao.COORDENADOR) || papel(Autorizacao.PROFESSOR);
 		boolean visivel =
 				identificador.isEmpty()
 						|| !repositorio.existePorIdentificador(identificador.get())
 						|| repositorio.buscarPorIdentificador(identificador.get()).getAtivo();
-		return new AgregadoAutorizacoes<>(coord, coord || visivel, coord, coord);
+		return new AgregadoAutorizacoes<>(gerenciar, gerenciar || visivel, gerenciar, gerenciar);
 	}
 
 	private boolean papel(Autorizacao papel) {

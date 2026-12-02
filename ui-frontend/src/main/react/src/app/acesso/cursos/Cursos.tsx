@@ -30,7 +30,7 @@ export function Cursos() {
 
   return <>
     <div className="page-header"><div><div className="eyebrow">Área do coordenador</div><h1>Cursos</h1>
-      <p>Cadastre os cursos da sua instituição e acompanhe os vínculos acadêmicos.</p></div></div>
+      </div></div>
     <div className="content-grid">
       <section className="panel"><h2>Cadastrar curso</h2>
         <form className="form-grid" onSubmit={handleSubmit((dados) => cadastrar.mutate(dados))} noValidate>

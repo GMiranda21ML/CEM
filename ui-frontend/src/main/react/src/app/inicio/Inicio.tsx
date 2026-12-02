@@ -9,16 +9,13 @@ export async function loader() {
 }
 
 export function Inicio() {
-  const { usuario, autorizacoesDe } = useAutenticacao();
+  const { autorizacoesDe } = useAutenticacao();
   const { data: avisos } = useSuspenseQuery(consultaAvisos());
   const lista = avisos.resultado.projecoes.filter((a) => a.ativo && a.validade >= hoje());
 
   return (
     <div className="container py-4">
       <h1 className="h4">Cem</h1>
-      <p className="text-muted">
-        Você está autenticado como <strong>{usuario}</strong>.
-      </p>
       {autorizacoesDe('alerta')?.buscar && <PendenciasCoordenacao />}
       <section className="panel mural">
         <h2>Mural de avisos</h2>

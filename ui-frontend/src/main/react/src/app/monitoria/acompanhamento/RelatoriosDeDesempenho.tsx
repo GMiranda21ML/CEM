@@ -503,10 +503,6 @@ export function RelatoriosDeDesempenho() {
         <div>
           <span className="eyebrow">Monitoria · F013</span>
           <h1>Relatório de desempenho</h1>
-          <p>
-            Indicadores de frequência, comparação inicial vs. atual, tendência por regressão linear
-            e histórico detalhado das sessões.
-          </p>
         </div>
         <div className="row-actions no-print">
           <Link className="button button-ghost" to="/monitoria/acompanhamento/pesquisa">

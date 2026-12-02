@@ -51,10 +51,6 @@ export function TenhoUmConvite() {
       <section className="login-card">
         <div className="eyebrow">Convite</div>
         <h1>{convite ? 'Criar sua conta' : 'Tenho um convite'}</h1>
-        <p className="muted">
-          Coordenadores são convidados pelo super administrador; professores, pelo coordenador. O
-          convite chega por e-mail com um código de 6 dígitos.
-        </p>
 
         {!convite && (
           <form

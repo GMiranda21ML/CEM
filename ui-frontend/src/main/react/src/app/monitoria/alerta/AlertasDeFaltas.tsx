@@ -23,10 +23,6 @@ export function AlertasDeFaltas() {
         <div>
           <span className="eyebrow">COORDENAÇÃO</span>
           <h1>Alertas de faltas</h1>
-          <p>
-            Alertas gerados automaticamente quando um aluno ou monitor chega a 3 faltas na mesma
-            disciplina.
-          </p>
         </div>
       </div>
       <section className="panel">
