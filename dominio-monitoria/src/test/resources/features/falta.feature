@@ -8,6 +8,10 @@ Funcionalidade: falta
     Quando registro duas faltas da mesma pessoa na mesma sessão
     Então a segunda falta é recusada
 
+  Cenário: Aluno participante registra falta de aluno
+    Quando um aluno registra a própria falta em sessão recente
+    Então a falta do aluno é registrada por ele
+
   Cenário: Falta somente após a sessão
     Quando registro falta antes do encerramento da sessão
     Então a falta da sessão futura é recusada
@@ -55,3 +59,11 @@ Funcionalidade: falta
   Cenário: Reposição vinculada à falta
     Quando agendo uma sugestão compatível para a falta
     Então a falta referencia a sessão de reposição pelo identificador
+
+  Cenário: Reposição da ausência do monitor para toda a turma
+    Quando agendo uma reposição por ausência do monitor
+    Então a reposição inclui todos os alunos e notifica os participantes
+
+  Cenário: Conflito com um aluno impede a reposição do monitor
+    Quando consulto reposição do monitor com um dos alunos ocupado
+    Então não há sugestões para a turma

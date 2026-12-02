@@ -139,8 +139,13 @@ class FaltaAplicacaoRepositorioTest {
 				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100),
 				Optional.of("ausência"))).getTotal());
 		when(seguranca.getUsuario()).thenReturn("aluno@aluno.cem.edu.br");
+		assertEquals(1, aplicacao.pesquisar(new FaltaConsulta(
+				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100),
+				Optional.of(""))).getTotal(), "O aluno vê as faltas já registradas na própria sessão");
+		usuario(new UsuarioRepositorio(usuariosJpa), "Externo", Autorizacao.ALUNO);
+		when(seguranca.getUsuario()).thenReturn("externo@aluno.cem.edu.br");
 		assertEquals(0, aplicacao.pesquisar(new FaltaConsulta(
 				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(100),
-				Optional.of(""))).getTotal(), "Busca vazia não amplia a autorização do aluno");
+				Optional.of(""))).getTotal(), "Pessoa não vinculada não consulta faltas da sessão");
 	}
 }

@@ -55,7 +55,7 @@ public final class AvisoServico
 						|| repositorio
 								.buscarPorIdentificador(identificador.get())
 								.visivel(relogio.agora().toLocalDate());
-		return new AvisoAutorizacoes(false, publicar || visivel, publicar, false, publicar, publicar);
+		return new AvisoAutorizacoes(false, publicar || visivel, publicar, publicar, publicar, publicar);
 	}
 
 	private boolean monitorAutenticado() {

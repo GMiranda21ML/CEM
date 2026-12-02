@@ -13,6 +13,7 @@ export function MuralDeAvisos() {
   const gerenciar = autorizacoes?.alterar ?? false;
   const alternar = autorizacoes?.alternar ?? false;
   const publicar = autorizacoes?.publicar ?? false;
+  const excluir = autorizacoes?.excluir ?? false;
   const [edicao, definirEdicao] = useState<Aviso | 'novo' | null>(null);
   const [reativando, definirReativando] = useState(false);
   const [busca, definirBusca] = useState('');
@@ -137,7 +138,7 @@ export function MuralDeAvisos() {
             </div>
           )}
         </div>
-        {gerenciar || alternar ? (
+        {gerenciar || alternar || excluir ? (
           <div className="list-table-wrap">
             <table className="list-table">
               <thead>
@@ -191,6 +192,19 @@ export function MuralDeAvisos() {
                             }
                           >
                             {a.ativo ? 'Inativar' : 'Ativar'}
+                          </button>
+                        )}
+                        {excluir && (
+                          <button
+                            className="button button-danger button-small"
+                            disabled={acao.isPending}
+                            onClick={() =>
+                              acao.mutate({
+                                caminho: `comunicacao/aviso/${a.identificador}/excluir`,
+                              })
+                            }
+                          >
+                            Excluir
                           </button>
                         )}
                       </div>

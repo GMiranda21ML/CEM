@@ -325,6 +325,10 @@ public final class FaltaStepDefinitions {
 	public void agendarSugestao() {
 		prepararFalta();
 		prepararDisponibilidade();
+		agendarFaltaAtual();
+	}
+
+	private void agendarFaltaAtual() {
 		when(sessoes.incluir(any()))
 				.thenAnswer(
 						chamada -> {
@@ -361,6 +365,58 @@ public final class FaltaStepDefinitions {
 
 	private void registrar() {
 		servico.registrar(sessaoId, aluno, "ALUNO", Optional.empty());
+	}
+
+	private void prepararAusenciaMonitor() {
+		prepararFalta();
+		sessao = new Sessao(Optional.of(sessaoId), sessao.getDisciplina(), sessao.getProfessor(),
+				monitor, sessao.getCampus(), List.of(aluno, new UsuarioIdentificador("4")),
+				sessao.getInicio(), sessao.getFim(), false);
+		when(sessoes.buscarPorIdentificador(sessaoId)).thenReturn(sessao);
+		falta = new Falta(Optional.of(faltaId), sessaoId, monitor, "MONITOR", aluno,
+				Optional.empty(), agora, Optional.empty());
+		prepararDisponibilidade();
+	}
+
+	@Quando("agendo uma reposição por ausência do monitor")
+	public void agendarAusenciaMonitor() {
+		prepararAusenciaMonitor();
+		agendarFaltaAtual();
+	}
+
+	@Então("a reposição inclui todos os alunos e notifica os participantes")
+	public void verificarReposicaoMonitor() {
+		assertEquals(Optional.of(new SessaoIdentificador("2")), falta.getReposicao());
+		verify(sessoes).incluir(argThat(nova -> nova.getAlunos().equals(sessao.getAlunos())
+				&& nova.getMonitor().equals(monitor)));
+		for (var pessoa : List.of(monitor, aluno, new UsuarioIdentificador("4"))) {
+			verify(sessoes).bloquearAgenda(pessoa);
+			verify(email).enviar(eq("p" + pessoa + "@aluno.cem.edu.br"), eq("Reposição agendada"), anyString());
+		}
+	}
+
+	@Quando("consulto reposição do monitor com um dos alunos ocupado")
+	public void consultarTurmaOcupada() {
+		prepararAusenciaMonitor();
+		when(sessoes.conflita(eq(monitor), eq(new UsuarioIdentificador("4")), any(), any())).thenReturn(true);
+		sugestoesOcupadas = servico.sugerir(faltaId);
+	}
+
+	@Então("não há sugestões para a turma")
+	public void verificarTurmaOcupada() {
+		assertTrue(sugestoesOcupadas.isEmpty());
+	}
+
+	@Quando("um aluno registra a própria falta em sessão recente")
+	public void registrarComoAluno() {
+		when(usuarios.buscarPorEmail(any())).thenReturn(usuario(aluno));
+		registrar();
+	}
+
+	@Então("a falta do aluno é registrada por ele")
+	public void verificarRegistroAluno() {
+		assertEquals(aluno, falta.getPessoa());
+		assertEquals(aluno, falta.getAutor());
 	}
 
 	private Usuario usuario(UsuarioIdentificador id) {

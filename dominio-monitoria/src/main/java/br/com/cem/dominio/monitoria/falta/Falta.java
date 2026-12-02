@@ -51,8 +51,6 @@ public final class Falta implements IAgregado<FaltaIdentificador> {
 								OBSERVACAO_TAMANHO));
 		this.registradaEm = Objects.requireNonNull(registradaEm);
 		this.reposicao = Objects.requireNonNull(reposicao);
-		Validate.isTrue(
-				reposicao.isEmpty() || deAluno(), "Somente falta de aluno admite reposição");
 	}
 
 	@Override

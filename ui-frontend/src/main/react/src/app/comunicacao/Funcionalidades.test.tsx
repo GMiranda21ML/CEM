@@ -17,7 +17,7 @@ function preparar(coordenador: boolean) {
       incluir: false,
       buscar: true,
       alterar: coordenador,
-      excluir: false,
+      excluir: coordenador,
       publicar: coordenador,
       alternar: coordenador,
     },
@@ -55,6 +55,25 @@ function montar(componente: React.ReactNode) {
 afterEach(() => {
   clienteConsultas.clear();
   vi.unstubAllGlobals();
+});
+
+it.each([true, false])('exclui definitivamente aviso com situação ativa %s e atualiza o mural', async (ativo) => {
+  preparar(true);
+  let excluido = false;
+  const fetchMock = vi.fn(async (url: string, opcoes?: RequestInit) => {
+    if (opcoes?.method === 'POST' && url.endsWith('/excluir')) {
+      excluido = true;
+      return new Response(null, { status: 204 });
+    }
+    const projecoes = excluido ? [] : [{ identificador: '7', titulo: 'Aviso de teste', texto: 'Conteúdo', ativo, validade: '2099-12-31', publicadoEm: '2026-12-01T10:00:00' }];
+    return Response.json({ resultado: { projecoes, total: projecoes.length } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  montar(<MuralDeAvisos />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Excluir' }));
+  expect(await screen.findByText('Nenhum aviso')).toBeInTheDocument();
+  expect(screen.queryByText('Aviso de teste')).not.toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledWith('/backend/comunicacao/aviso/7/excluir', expect.objectContaining({ method: 'POST' }));
 });
 
 it('permite ao aluno consultar o FAQ e enviar dúvida sem controles de gestão', async () => {

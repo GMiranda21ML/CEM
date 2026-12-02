@@ -97,6 +97,38 @@ public final class AvisoStepDefinitions {
 
 	@Quando("inativo e reativo um aviso como {string}")
 	public void alternarComo(String perfil) {
+		alternarAviso(perfil);
+	}
+
+	@Quando("excluo um aviso como {string}")
+	public void excluirComo(String perfil) {
+		publicarComo(perfil);
+		var id = new AvisoIdentificador("1");
+		when(repositorio.existePorIdentificador(id)).thenReturn(true);
+		when(repositorio.buscarPorIdentificador(id)).thenReturn(publicado);
+		servico.excluir(id);
+	}
+
+	@Então("o aviso é excluído do repositório")
+	public void verificarExclusao() {
+		verify(repositorio).excluir(new AvisoIdentificador("1"));
+	}
+
+	@Quando("um aluno tenta excluir um aviso")
+	public void excluirComoAluno() {
+		when(seguranca.possuiAutorizacao(anyString())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(true);
+		prepararAluno();
+		capturar(() -> servico.excluir(new AvisoIdentificador("1")));
+	}
+
+	@Então("a exclusão sem autorização é recusada")
+	public void verificarExclusaoRecusada() {
+		assertInstanceOf(NaoAutorizadoExcecao.class, excecaoCapturada);
+		verify(repositorio, never()).excluir(any());
+	}
+
+	private void alternarAviso(String perfil) {
 		publicarComo(perfil);
 		var id = new AvisoIdentificador("1");
 		when(repositorio.existePorIdentificador(id)).thenReturn(true);

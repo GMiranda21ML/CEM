@@ -83,7 +83,6 @@ public final class FaltaServico
 		boolean gerenciar = permitido && falta.map(this::gerencia).orElse(true);
 		boolean consultar = permitido && falta.map(this::podeVer).orElse(true);
 		boolean participante = papel(Autorizacao.ALUNO) || papel(Autorizacao.PROFESSOR);
-		boolean reposicao = falta.map(Falta::deAluno).orElse(true);
 		boolean agendar =
 				participante
 						&& falta.map(
@@ -98,8 +97,8 @@ public final class FaltaServico
 				gerenciar,
 				participante,
 				gerenciar,
-				consultar && reposicao,
-				agendar && reposicao);
+				consultar,
+				agendar);
 	}
 
 	private boolean papel(Autorizacao papel) {
@@ -131,7 +130,7 @@ public final class FaltaServico
 				|| s.getMonitor().equals(usuarioAtual())
 				|| s.getProfessor().equals(usuarioAtual())
 				|| a.getAutor().equals(usuarioAtual())
-				|| a.getPapel().equals("MONITOR") && s.getAlunos().contains(usuarioAtual());
+				|| s.getAlunos().contains(usuarioAtual());
 	}
 
 	public Falta registrar(
@@ -147,7 +146,7 @@ public final class FaltaServico
 		var s = sessoes.buscarPorIdentificador(sessao);
 		var atual = usuarioAtual();
 		boolean gestor = s.gerenciadaPor(atual);
-		boolean relato = papel.equals("MONITOR") && s.podeInformarAusencia(atual, relogio.agora());
+		boolean relato = s.podeInformarAusencia(atual, relogio.agora());
 		if (!(gestor || relato))
 			throw new NaoAutorizadoExcecao("Sem permissão para registrar falta nesta sessão");
 		s.validarFalta(pessoa, papel, relogio.agora());
@@ -217,7 +216,6 @@ public final class FaltaServico
 		validarExistencia(id);
 		var a = repositorio.buscarPorIdentificador(id);
 		var s = sessoes.buscarPorIdentificador(a.getSessao());
-		Validate.validState(a.deAluno(), "Reposição disponível somente para falta de aluno");
 		if (possuiReposicaoAtiva(a)) return List.of();
 		return estrategiaSugestaoReposicao.sugerir(a, s);
 	}
@@ -229,7 +227,12 @@ public final class FaltaServico
 		Objects.requireNonNull(escolha);
 		var a = repositorio.buscarPorIdentificador(id);
 		var s = sessoes.buscarPorIdentificador(a.getSessao());
-		bloquearPessoas(s.getMonitor(), a.getPessoa());
+		var alunos = a.deAluno() ? List.of(a.getPessoa()) : s.getAlunos();
+		var participantes = java.util.stream.Stream.concat(
+				java.util.stream.Stream.of(s.getMonitor()), alunos.stream()).distinct().toList();
+		participantes.stream()
+				.sorted(Comparator.comparing(UsuarioIdentificador::toString))
+				.forEach(sessoes::bloquearAgenda);
 		Validate.validState(sugerir(id).contains(escolha), "Horário não está mais disponível");
 		var reposicao =
 				sessoes.incluir(
@@ -239,12 +242,12 @@ public final class FaltaServico
 								s.getProfessor(),
 								s.getMonitor(),
 								escolha.campus(),
-								List.of(a.getPessoa()),
+								alunos,
 								escolha.inicio(),
 								escolha.fim(),
 								false));
 		repositorio.alterar(a.agendarReposicao(reposicao.getIdentificador().orElseThrow()));
-		for (var pessoa : List.of(s.getMonitor(), a.getPessoa())) {
+		for (var pessoa : participantes) {
 			var u = usuarioRepositorio.buscarPorIdentificador(pessoa);
 			emailServico.enviar(
 					u.getEmailInstitucional().toString(),

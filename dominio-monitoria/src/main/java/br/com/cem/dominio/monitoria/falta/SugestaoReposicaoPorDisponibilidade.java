@@ -36,6 +36,7 @@ public final class SugestaoReposicaoPorDisponibilidade implements IEstrategiaSug
 		Objects.requireNonNull(falta);
 		Objects.requireNonNull(sessao);
 		var duracao = Duration.between(sessao.getInicio(), sessao.getFim());
+		var alunos = falta.deAluno() ? List.of(falta.getPessoa()) : sessao.getAlunos();
 		var resultado = new ArrayList<SugestaoReposicao>();
 		var disponiveis =
 				disponibilidades.buscarDoMonitor(sessao.getMonitor(), sessao.getDisciplina()).stream()
@@ -54,7 +55,8 @@ public final class SugestaoReposicaoPorDisponibilidade implements IEstrategiaSug
 				if (data.getDayOfWeek().getValue() == d.getDiaSemana()
 						&& !fim.isAfter(data.atTime(d.getFim()))
 						&& campusRepositorio.buscarPorIdentificador(d.getCampus()).estaAtivo()
-						&& !sessoes.conflita(sessao.getMonitor(), falta.getPessoa(), inicio, fim)) {
+						&& alunos.stream().noneMatch(
+								aluno -> sessoes.conflita(sessao.getMonitor(), aluno, inicio, fim))) {
 					var sugestao = new SugestaoReposicao(inicio, fim, d.getCampus());
 					if (!resultado.contains(sugestao)) resultado.add(sugestao);
 				}

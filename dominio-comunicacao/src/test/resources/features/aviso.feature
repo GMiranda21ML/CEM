@@ -4,6 +4,20 @@ Funcionalidade: aviso
   Contexto:
     Dado o ambiente de aviso preparado
 
+  Esquema do Cenário: Exclusão definitiva pelos perfis autorizados
+    Quando excluo um aviso como "<perfil>"
+    Então o aviso é excluído do repositório
+
+    Exemplos:
+      | perfil      |
+      | COORDENADOR |
+      | PROFESSOR   |
+      | MONITOR     |
+
+  Cenário: Aluno comum não exclui avisos
+    Quando um aluno tenta excluir um aviso
+    Então a exclusão sem autorização é recusada
+
   Cenário: Título limitado a cem caracteres
     Quando publico um aviso com título de 101 caracteres
     Então o aviso com título longo é recusado
