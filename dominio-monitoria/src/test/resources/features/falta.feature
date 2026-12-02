@@ -36,6 +36,14 @@ Funcionalidade: falta
     Quando consulto sugestões na disponibilidade e depois com agenda ocupada
     Então somente os horários livres são sugeridos
 
+  Cenário: Ordenação estável das sugestões
+    Quando consulto disponibilidades desordenadas, repetidas, curtas e em campus inativo
+    Então recebo os mesmos três horários distintos em ordem cronológica
+
+  Cenário: Sugestões no último dia do prazo
+    Quando consulto a disponibilidade no mesmo dia da semana de hoje
+    Então as sugestões incluem o décimo quarto dia e não ultrapassam o prazo
+
   Cenário: Agendamento exige sugestão atual
     Quando agendo um horário fora das sugestões disponíveis
     Então nenhuma reposição é gravada

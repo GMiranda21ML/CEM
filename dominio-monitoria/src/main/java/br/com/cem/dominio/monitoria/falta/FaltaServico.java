@@ -1,15 +1,12 @@
 package br.com.cem.dominio.monitoria.falta;
 
 import br.com.cem.dominio.Autorizacao;
-import br.com.cem.dominio.acesso.campus.spi.ICampusRepositorio;
 import br.com.cem.dominio.acesso.usuario.UsuarioEmail;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
 import br.com.cem.dominio.monitoria.alerta.Alerta;
 import br.com.cem.dominio.monitoria.alerta.spi.IAlertaRepositorio;
 import br.com.cem.dominio.monitoria.alerta.spi.ICoordenadoresAlertaServico;
-import br.com.cem.dominio.monitoria.disponibilidade.Disponibilidade;
-import br.com.cem.dominio.monitoria.disponibilidade.spi.IDisponibilidadeRepositorio;
 import br.com.cem.dominio.monitoria.falta.spi.IFaltaRepositorio;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.dominio.monitoria.sessao.SessaoIdentificador;
@@ -23,8 +20,6 @@ import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
 
 import org.apache.commons.lang3.Validate;
 
-import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -44,8 +39,7 @@ public final class FaltaServico
 	private final IUsuarioRepositorio usuarioRepositorio;
 	private final IRelogioServico relogio;
 	private final ISessaoRepositorio sessoes;
-	private final IDisponibilidadeRepositorio disponibilidades;
-	private final ICampusRepositorio campusRepositorio;
+	private final IEstrategiaSugestaoReposicao estrategiaSugestaoReposicao;
 	private final IAlertaRepositorio alertas;
 	private final IEnviadorEmailServico emailServico;
 	private final ICoordenadoresAlertaServico coordenadores;
@@ -56,8 +50,7 @@ public final class FaltaServico
 			IUsuarioRepositorio usuarioRepositorio,
 			IRelogioServico relogio,
 			ISessaoRepositorio sessoes,
-			IDisponibilidadeRepositorio disponibilidades,
-			ICampusRepositorio campusRepositorio,
+			IEstrategiaSugestaoReposicao estrategiaSugestaoReposicao,
 			IAlertaRepositorio alertas,
 			IEnviadorEmailServico emailServico,
 			ICoordenadoresAlertaServico coordenadores) {
@@ -70,8 +63,7 @@ public final class FaltaServico
 		this.usuarioRepositorio = Objects.requireNonNull(usuarioRepositorio);
 		this.relogio = Objects.requireNonNull(relogio);
 		this.sessoes = Objects.requireNonNull(sessoes);
-		this.disponibilidades = Objects.requireNonNull(disponibilidades);
-		this.campusRepositorio = Objects.requireNonNull(campusRepositorio);
+		this.estrategiaSugestaoReposicao = Objects.requireNonNull(estrategiaSugestaoReposicao);
 		this.alertas = Objects.requireNonNull(alertas);
 		this.emailServico = Objects.requireNonNull(emailServico);
 		this.coordenadores = Objects.requireNonNull(coordenadores);
@@ -227,32 +219,7 @@ public final class FaltaServico
 		var s = sessoes.buscarPorIdentificador(a.getSessao());
 		Validate.validState(a.deAluno(), "Reposição disponível somente para falta de aluno");
 		if (possuiReposicaoAtiva(a)) return List.of();
-		var duracao = Duration.between(s.getInicio(), s.getFim());
-		var resultado = new ArrayList<SugestaoReposicao>();
-		var disponiveis =
-				disponibilidades.buscarDoMonitor(s.getMonitor(), s.getDisciplina()).stream()
-						.sorted(
-								Comparator.comparing(Disponibilidade::getInicio)
-										.thenComparing(d -> d.getCampus().toString()))
-						.toList();
-		for (int dia = 1;
-				dia <= PRAZO_SUGESTOES_DIAS && resultado.size() < QUANTIDADE_SUGESTOES;
-				dia++) {
-			var data = relogio.agora().toLocalDate().plusDays(dia);
-			for (var d : disponiveis) {
-				if (resultado.size() == QUANTIDADE_SUGESTOES) break;
-				var inicio = data.atTime(d.getInicio());
-				var fim = inicio.plus(duracao);
-				if (data.getDayOfWeek().getValue() == d.getDiaSemana()
-						&& !fim.isAfter(data.atTime(d.getFim()))
-						&& campusRepositorio.buscarPorIdentificador(d.getCampus()).estaAtivo()
-						&& !sessoes.conflita(s.getMonitor(), a.getPessoa(), inicio, fim)) {
-					var sugestao = new SugestaoReposicao(inicio, fim, d.getCampus());
-					if (!resultado.contains(sugestao)) resultado.add(sugestao);
-				}
-			}
-		}
-		return List.copyOf(resultado);
+		return estrategiaSugestaoReposicao.sugerir(a, s);
 	}
 
 	public Sessao agendar(FaltaIdentificador id, SugestaoReposicao escolha) {

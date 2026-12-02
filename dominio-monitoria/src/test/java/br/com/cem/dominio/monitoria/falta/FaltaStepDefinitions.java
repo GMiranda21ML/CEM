@@ -52,8 +52,7 @@ public final class FaltaStepDefinitions {
 					usuarios,
 					relogio,
 					sessoes,
-					disponibilidades,
-					campus,
+					new SugestaoReposicaoPorDisponibilidade(sessoes, disponibilidades, campus, relogio),
 					alertas,
 					email,
 					coordenadores);
@@ -244,6 +243,54 @@ public final class FaltaStepDefinitions {
 										agora.plusDays(1),
 										agora.plusDays(1).plusHours(1),
 										new CampusIdentificador("1"))));
+	}
+
+	@Quando("consulto disponibilidades desordenadas, repetidas, curtas e em campus inativo")
+	public void consultarOrdenacao() {
+		prepararFalta();
+		prepararDisponibilidade();
+		int dia = agora.plusDays(1).getDayOfWeek().getValue();
+		var inativo = new CampusIdentificador("2");
+		when(campus.buscarPorIdentificador(inativo)).thenReturn(new Campus(
+				Optional.of(inativo), new InstituicaoIdentificador("cem.edu.br"), "Inativo", null, CampusSituacao.INATIVO));
+		var tarde = disponibilidade(dia, 10, 11, new CampusIdentificador("1"));
+		when(disponibilidades.buscarDoMonitor(monitor, "Cálculo I")).thenReturn(List.of(
+				tarde, disponibilidade(dia, 9, 10, new CampusIdentificador("1")), tarde,
+				disponibilidade(dia, 8, 9, inativo),
+				new Disponibilidade(Optional.empty(), "Cálculo I", monitor, new CampusIdentificador("1"),
+						dia, LocalTime.of(7, 0), LocalTime.of(7, 30))));
+		sugestoesLivres = servico.sugerir(faltaId);
+	}
+
+	@Então("recebo os mesmos três horários distintos em ordem cronológica")
+	public void verificarOrdenacao() {
+		var data = agora.toLocalDate();
+		assertEquals(List.of(sugestao(data.plusDays(1).atTime(9, 0)),
+				sugestao(data.plusDays(1).atTime(10, 0)), sugestao(data.plusDays(8).atTime(9, 0))), sugestoesLivres);
+	}
+
+	@Quando("consulto a disponibilidade no mesmo dia da semana de hoje")
+	public void consultarLimitePrazo() {
+		prepararFalta();
+		prepararDisponibilidade();
+		when(disponibilidades.buscarDoMonitor(monitor, "Cálculo I")).thenReturn(List.of(
+				disponibilidade(agora.getDayOfWeek().getValue(), 10, 11, new CampusIdentificador("1"))));
+		sugestoesLivres = servico.sugerir(faltaId);
+	}
+
+	@Então("as sugestões incluem o décimo quarto dia e não ultrapassam o prazo")
+	public void verificarLimitePrazo() {
+		assertEquals(List.of(sugestao(agora.toLocalDate().plusDays(7).atTime(10, 0)),
+				sugestao(agora.toLocalDate().plusDays(14).atTime(10, 0))), sugestoesLivres);
+	}
+
+	private Disponibilidade disponibilidade(int dia, int inicio, int fim, CampusIdentificador local) {
+		return new Disponibilidade(Optional.empty(), "Cálculo I", monitor, local, dia,
+				LocalTime.of(inicio, 0), LocalTime.of(fim, 0));
+	}
+
+	private SugestaoReposicao sugestao(LocalDateTime inicio) {
+		return new SugestaoReposicao(inicio, inicio.plusHours(1), new CampusIdentificador("1"));
 	}
 
 	@Então("nenhuma reposição é gravada")

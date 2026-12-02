@@ -147,6 +147,11 @@ BoundedContext monitoria implements monitoria {
 				DateTime fim
 				-CampusIdentificador campus
 			}
+			// Strategy: FaltaServico delega somente a geração de horários ao contrato abaixo.
+			// A implementação padrão é SugestaoReposicaoPorDisponibilidade.
+			Service EstrategiaSugestaoReposicao {
+				List<SugestaoReposicao> sugerir(@Falta falta, @Sessao sessao);
+			}
 			Service FaltaServico {
 				@Falta buscar(@FaltaIdentificador identificador);
 				@Falta registrar(@SessaoIdentificador sessao, @UsuarioIdentificador pessoa, String papel, String observacao);
