@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -116,6 +116,7 @@ it('permite ao professor abrir seleção e exibe seleções existentes', async (
               abertaEm: '2026-03-01',
               encerradaEm: null,
               totalCandidaturas: 1,
+              candidaturasRecebidas: 1,
               pendentes: 1,
               aprovadas: 0,
               monitoresSelecionados: [],
@@ -169,6 +170,7 @@ it('permite ao aluno verificar elegibilidade e candidatar-se ou cancelar', async
             abertaEm: '2026-03-01',
             encerradaEm: null,
             totalCandidaturas: 0,
+            candidaturasRecebidas: 0,
             pendentes: 0,
             aprovadas: 0,
             monitoresSelecionados: [],
@@ -266,6 +268,7 @@ it('permite ao professor registrar entrevista e aprovar candidato', async () => 
               abertaEm: '2026-03-01',
               encerradaEm: null,
               totalCandidaturas: 1,
+              candidaturasRecebidas: 1,
               pendentes: 1,
               aprovadas: 0,
               monitoresSelecionados: [],
@@ -379,8 +382,22 @@ it('gerencia acompanhamentos e feedbacks bloqueando ações inválidas', async (
               atualizadoEm: null,
               bloqueado: true,
             },
+            {
+              identificador: '31',
+              sessao: '45',
+              sessaoInicio: '2026-04-11T14:00:00',
+              disciplinaNome: 'Física I',
+              aluno: '9',
+              alunoNome: 'Carlos como aluno',
+              autor: '15',
+              nota: 7.0,
+              comentario: null,
+              criadoEm: '2026-04-11',
+              atualizadoEm: null,
+              bloqueado: false,
+            },
           ],
-          total: 1,
+          total: 2,
         },
       });
     }
@@ -396,7 +413,7 @@ it('gerencia acompanhamentos e feedbacks bloqueando ações inválidas', async (
   montar(<Acompanhamentos />);
 
   expect(await screen.findByText('Ana Silva · Cálculo I')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Excluir' })).toBeDisabled();
+  expect(await screen.findByRole('button', { name: 'Excluir' })).toBeDisabled();
 
   await userEvent.click(screen.getByRole('button', { name: 'Abrir acompanhamento' }));
   await waitFor(() =>
@@ -408,8 +425,12 @@ it('gerencia acompanhamentos e feedbacks bloqueando ações inválidas', async (
 
   montar(<FeedbackDosAlunos />);
   expect(await screen.findByText('Acompanhamento encerrado')).toBeInTheDocument();
-  const botoesEditar = screen.getAllByRole('button', { name: 'Editar' });
+  const botoesEditar = await screen.findAllByRole('button', { name: 'Editar' });
   expect(botoesEditar[0]).toBeDisabled();
+  // O monitor que também é aluno não recebe ações sobre o feedback que outro monitor escreveu.
+  const cartaoComoAluno = (await screen.findByText(/Carlos como aluno/)).closest('article');
+  expect(cartaoComoAluno).not.toBeNull();
+  expect(within(cartaoComoAluno as HTMLElement).queryByRole('button', { name: 'Editar' })).toBeNull();
 });
 
 it('exibe KPIs, gráficos SVG e aciona exportação em PDF no relatório', async () => {

@@ -76,13 +76,19 @@ public record RelatorioDesempenho(
 		boolean filtroIgnorado = false;
 		Optional<LocalDate> deEfetivo = de;
 		Optional<LocalDate> ateEfetivo = ate;
-		if (!acompanhamento.ativo()) {
-			deEfetivo = Optional.empty();
-			ateEfetivo = acompanhamento.getEncerradoEm();
-		} else if (de.isPresent() && ate.isPresent() && de.get().isAfter(ate.get())) {
+		// RN003: data inicial posterior à final faz o filtro ser ignorado.
+		if (de.isPresent() && ate.isPresent() && de.get().isAfter(ate.get())) {
 			filtroIgnorado = true;
 			deEfetivo = Optional.empty();
 			ateEfetivo = Optional.empty();
+		}
+		// RN001: encerrado, o relatório considera os dados até a data de encerramento, sem
+		// descartar o período escolhido pelo usuário.
+		if (!acompanhamento.ativo() && acompanhamento.getEncerradoEm().isPresent()) {
+			LocalDate encerradoEm = acompanhamento.getEncerradoEm().get();
+			ateEfetivo =
+					Optional.of(
+							ateEfetivo.filter(d -> d.isBefore(encerradoEm)).orElse(encerradoEm));
 		}
 
 		UsuarioIdentificador aluno = acompanhamento.getAluno();

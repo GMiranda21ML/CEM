@@ -391,6 +391,22 @@ public final class CandidaturaStepDefinitions {
 		}
 	}
 
+	@Quando("o professor tenta aprovar um candidato que passou a ter duas monitorias ativas no semestre")
+	public void aprovarAcimaDoLimiteDeMonitorias() {
+		var c = servico.candidatar(SELECAO_ID, 9.0);
+		usuarioAtual = PROFESSOR_ID;
+		var id = c.getIdentificador().orElseThrow();
+		servico.registrarEntrevista(id, 9.0, Optional.empty());
+		// Enquanto a candidatura estava pendente, o aluno foi aprovado em outras duas disciplinas.
+		monitoriasSimultaneas = 2;
+		agora = AGORA.plusDays(11);
+		try {
+			servico.aprovar(id);
+		} catch (RuntimeException e) {
+			excecaoCapturada = e;
+		}
+	}
+
 	@Quando("o professor tenta aprovar um candidato havendo outro mais bem classificado pendente")
 	public void aprovarForaOrdem() {
 		usuarioAtual = ALUNO_1;

@@ -38,6 +38,7 @@ public final class FeedbackStepDefinitions {
 	private static final UsuarioIdentificador OUTRO_MONITOR_ID = new UsuarioIdentificador("41");
 	private static final UsuarioIdentificador ALUNO_ID = new UsuarioIdentificador("42");
 	private static final UsuarioIdentificador PROFESSOR_ID = new UsuarioIdentificador("43");
+	private static final UsuarioIdentificador OUTRO_PROFESSOR_ID = new UsuarioIdentificador("44");
 	private static final CampusIdentificador CAMPUS_ID = new CampusIdentificador("1");
 	private static final SessaoIdentificador SESSAO_ID = new SessaoIdentificador("1");
 	private static final LocalDateTime AGORA = LocalDateTime.of(2026, 10, 20, 16, 0);
@@ -74,6 +75,8 @@ public final class FeedbackStepDefinitions {
 	private boolean acompanhamentoEncerrado;
 	private Feedback resultado;
 	private RuntimeException excecaoCapturada;
+	private boolean professorDaSessaoConsulta;
+	private boolean outroProfessorConsulta;
 
 	public FeedbackStepDefinitions() {
 		when(relogio.agora()).thenReturn(AGORA);
@@ -86,7 +89,7 @@ public final class FeedbackStepDefinitions {
 		when(usuarioRepositorio.buscarPorEmail(any())).thenAnswer(c -> usuario(usuarioAtual));
 		when(usuarioRepositorio.buscarPorIdentificador(any()))
 				.thenAnswer(c -> usuario(c.getArgument(0)));
-		when(candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(any()))
+		when(candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(any(), any()))
 				.thenAnswer(
 						c ->
 								c.getArgument(0).equals(MONITOR_ID)
@@ -219,6 +222,25 @@ public final class FeedbackStepDefinitions {
 		} catch (RuntimeException e) {
 			excecaoCapturada = e;
 		}
+	}
+
+	@Quando("o professor da sessão e um professor de outra disciplina tentam consultar o feedback")
+	public void professoresConsultam() {
+		var id = servico.registrar(SESSAO_ID, ALUNO_ID, 8.0, Optional.empty())
+				.getIdentificador()
+				.orElseThrow();
+		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name())).thenReturn(true);
+		usuarioAtual = PROFESSOR_ID;
+		professorDaSessaoConsulta = servico.criarAutorizacoes(Optional.of(id)).getBuscar();
+		usuarioAtual = OUTRO_PROFESSOR_ID;
+		outroProfessorConsulta = servico.criarAutorizacoes(Optional.of(id)).getBuscar();
+	}
+
+	@Então("apenas o professor responsável pela sessão consegue consultar o feedback")
+	public void verificarConsultaProfessor() {
+		assertTrue(professorDaSessaoConsulta);
+		assertFalse(outroProfessorConsulta);
 	}
 
 	@Então("a operação do feedback é recusada")

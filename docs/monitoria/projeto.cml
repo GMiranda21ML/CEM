@@ -260,8 +260,8 @@ BoundedContext monitoria implements monitoria {
 					boolean existePorSelecao(@SelecaoIdentificador selecao);
 					boolean existeAtivaPorAlunoEDisciplina(@UsuarioIdentificador aluno, @DisciplinaIdentificador disciplina);
 					long contarMonitoriasAtivasNoSemestre(@UsuarioIdentificador aluno, String semestre, @DisciplinaIdentificador disciplinaIgnorada);
-					boolean ehMonitorAtivo(@UsuarioIdentificador aluno, @DisciplinaIdentificador disciplina);
-					boolean ehMonitorEmAlgumaDisciplina(@UsuarioIdentificador aluno);
+					boolean ehMonitorAtivo(@UsuarioIdentificador aluno, @DisciplinaIdentificador disciplina, String semestre);
+					boolean ehMonitorEmAlgumaDisciplina(@UsuarioIdentificador aluno, String semestre);
 					Collection<@Candidatura> listarPorSelecao(@SelecaoIdentificador selecao);
 				}
 			}

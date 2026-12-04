@@ -128,6 +128,8 @@ export interface SelecaoProjecao {
   totalCandidaturas: number;
   pendentes: number;
   aprovadas: number;
+  /** Todas as candidaturas recebidas, inclusive as canceladas; uma basta para travar os critérios. */
+  candidaturasRecebidas: number;
   monitoresSelecionados: string[];
 }
 

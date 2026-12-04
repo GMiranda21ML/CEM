@@ -20,9 +20,12 @@ public interface ICandidaturaRepositorio
 	long contarMonitoriasAtivasNoSemestre(
 			UsuarioIdentificador aluno, String semestre, DisciplinaIdentificador disciplinaIgnorada);
 
-	boolean ehMonitorAtivo(UsuarioIdentificador aluno, DisciplinaIdentificador disciplina);
+	/** Indica se o aluno tem candidatura aprovada na disciplina no semestre informado (RN004 da F006). */
+	boolean ehMonitorAtivo(
+			UsuarioIdentificador aluno, DisciplinaIdentificador disciplina, String semestre);
 
-	boolean ehMonitorEmAlgumaDisciplina(UsuarioIdentificador aluno);
+	/** Indica se o aluno tem alguma candidatura aprovada no semestre informado. */
+	boolean ehMonitorEmAlgumaDisciplina(UsuarioIdentificador aluno, String semestre);
 
 	Collection<Candidatura> listarPorSelecao(SelecaoIdentificador selecao);
 }

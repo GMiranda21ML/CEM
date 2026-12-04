@@ -33,6 +33,11 @@ where a.aluno.identificador = :aluno
   and (lower(trim(d.nome)) = lower(trim(:disciplinaNomeOuCodigo))
        or lower(trim(d.codigo)) = lower(trim(:disciplinaNomeOuCodigo)))
   and d.professor.identificador = :professor
+  and not exists (
+    select a2 from AcompanhamentoJpa a2
+    where a2.aluno = a.aluno
+      and a2.disciplina = a.disciplina
+      and a2.situacao = br.com.cem.dominio.monitoria.acompanhamento.AcompanhamentoSituacao.ATIVO)
 """)
 	boolean existeBloqueioPorEncerramento(
 			Long aluno, String disciplinaNomeOuCodigo, Long professor);

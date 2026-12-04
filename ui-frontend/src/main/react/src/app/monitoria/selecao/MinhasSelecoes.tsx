@@ -318,7 +318,7 @@ export function MinhasSelecoes() {
 
           {selecoes.map((s) => {
             const podeEditar =
-              autSelecao?.abrir && s.situacao === 'ABERTA' && s.totalCandidaturas === 0;
+              autSelecao?.abrir && s.situacao === 'ABERTA' && s.candidaturasRecebidas === 0;
             const podeEncerrar = autSelecao?.encerrar && s.situacao === 'ABERTA';
 
             return (
@@ -382,7 +382,7 @@ export function MinhasSelecoes() {
                       className="button button-ghost button-small"
                       disabled={!podeEditar}
                       title={
-                        s.totalCandidaturas > 0
+                        s.candidaturasRecebidas > 0
                           ? 'Critérios bloqueados após a primeira candidatura.'
                           : 'Editar critérios'
                       }

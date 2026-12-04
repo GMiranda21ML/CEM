@@ -133,6 +133,22 @@ class AcompanhamentoRepositorioTest {
 		assertTrue(repositorio.existeEncerradoPorAlunoEDisciplina(alunoId, disciplinaId));
 		assertTrue(repositorio.existeBloqueioPorEncerramento(alunoId, "Cálculo I", professorId));
 		assertTrue(repositorio.existeBloqueioPorEncerramento(alunoId, "MAT1001", professorId));
+
+		// Um novo acompanhamento ativo na mesma disciplina volta a liberar o registro de feedbacks.
+		repositorio.incluir(
+				new Acompanhamento(
+						Optional.empty(),
+						alunoId,
+						disciplinaId,
+						monitorId,
+						"2026.1",
+						8.0,
+						80,
+						AcompanhamentoSituacao.ATIVO,
+						hoje.plusDays(31),
+						Optional.empty(),
+						Optional.empty()));
+		assertFalse(repositorio.existeBloqueioPorEncerramento(alunoId, "Cálculo I", professorId));
 	}
 
 	@Test

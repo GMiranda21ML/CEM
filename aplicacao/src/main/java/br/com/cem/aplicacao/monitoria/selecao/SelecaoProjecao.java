@@ -37,6 +37,7 @@ public record SelecaoProjecao(
 		long totalCandidaturas,
 		long pendentes,
 		long aprovadas,
+		long candidaturasRecebidas,
 		List<String> monitoresSelecionados)
 		implements IProjecao<Selecao> {
 	public SelecaoProjecao {
@@ -77,7 +78,8 @@ public record SelecaoProjecao(
 			@Nullable LocalDate encerradaEm,
 			long totalCandidaturas,
 			long pendentes,
-			long aprovadas) {
+			long aprovadas,
+			long candidaturasRecebidas) {
 		this(
 				new SelecaoIdentificador(identificador.toString()),
 				new DisciplinaIdentificador(disciplina.toString()),
@@ -100,6 +102,7 @@ public record SelecaoProjecao(
 				totalCandidaturas,
 				pendentes,
 				aprovadas,
+				candidaturasRecebidas,
 				List.of());
 	}
 
@@ -126,6 +129,7 @@ public record SelecaoProjecao(
 				totalCandidaturas,
 				pendentes,
 				aprovadas,
+				candidaturasRecebidas,
 				monitores);
 	}
 }

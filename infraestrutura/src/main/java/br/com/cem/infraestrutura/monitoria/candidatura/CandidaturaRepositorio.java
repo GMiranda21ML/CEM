@@ -133,17 +133,19 @@ public class CandidaturaRepositorio
 
 	@Override
 	public boolean ehMonitorAtivo(
-			UsuarioIdentificador aluno, DisciplinaIdentificador disciplina) {
+			UsuarioIdentificador aluno, DisciplinaIdentificador disciplina, String semestre) {
 		Objects.requireNonNull(aluno);
 		Objects.requireNonNull(disciplina);
+		Objects.requireNonNull(semestre);
 		return repositorioJpa.ehMonitorAtivo(
-				Long.valueOf(aluno.toString()), Long.valueOf(disciplina.toString()));
+				Long.valueOf(aluno.toString()), Long.valueOf(disciplina.toString()), semestre);
 	}
 
 	@Override
-	public boolean ehMonitorEmAlgumaDisciplina(UsuarioIdentificador aluno) {
+	public boolean ehMonitorEmAlgumaDisciplina(UsuarioIdentificador aluno, String semestre) {
 		Objects.requireNonNull(aluno);
-		return repositorioJpa.ehMonitorEmAlgumaDisciplina(Long.valueOf(aluno.toString()));
+		Objects.requireNonNull(semestre);
+		return repositorioJpa.ehMonitorEmAlgumaDisciplina(Long.valueOf(aluno.toString()), semestre);
 	}
 
 	@Override

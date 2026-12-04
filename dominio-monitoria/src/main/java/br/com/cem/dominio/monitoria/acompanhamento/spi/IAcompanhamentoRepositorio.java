@@ -15,6 +15,10 @@ public interface IAcompanhamentoRepositorio
 	boolean existeEncerradoPorAlunoEDisciplina(
 			UsuarioIdentificador aluno, DisciplinaIdentificador disciplina);
 
+	/**
+	 * Indica se o aluno tem acompanhamento encerrado na disciplina e nenhum acompanhamento ativo
+	 * nela. Um novo acompanhamento ativo volta a aceitar feedbacks (RN001 e RN002 da F013).
+	 */
 	boolean existeBloqueioPorEncerramento(
 			UsuarioIdentificador aluno,
 			String disciplinaNomeOuCodigo,

@@ -87,6 +87,8 @@ public final class AcompanhamentoStepDefinitions {
 					relogio);
 
 	private int proximoId = 1;
+	// Semestre da seleção em que o monitor foi aprovado; AGORA cai em 2026.2.
+	private String semestreVinculo = "2026.2";
 	private UsuarioIdentificador usuarioAtual = MONITOR_ID;
 	private Acompanhamento resultado;
 	private RelatorioDesempenho relatorio;
@@ -131,13 +133,15 @@ public final class AcompanhamentoStepDefinitions {
 								new InstituicaoIdentificador("cem.edu.br"),
 								"Computação",
 								"CC"));
-		when(candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(any()))
-				.thenAnswer(c -> c.getArgument(0).equals(MONITOR_ID));
-		when(candidaturaRepositorio.ehMonitorAtivo(any(), any()))
+		when(candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(any(), any()))
+				.thenAnswer(
+						c -> c.getArgument(0).equals(MONITOR_ID) && c.getArgument(1).equals(semestreVinculo));
+		when(candidaturaRepositorio.ehMonitorAtivo(any(), any(), any()))
 				.thenAnswer(
 						c ->
 								c.getArgument(0).equals(MONITOR_ID)
-										&& c.getArgument(1).equals(DISCIPLINA_ID));
+										&& c.getArgument(1).equals(DISCIPLINA_ID)
+										&& c.getArgument(2).equals(semestreVinculo));
 
 		when(repositorio.existePorIdentificador(any()))
 				.thenAnswer(c -> acompanhamentos.containsKey(c.getArgument(0).toString()));
@@ -236,6 +240,7 @@ public final class AcompanhamentoStepDefinitions {
 		faltas.clear();
 		feedbacks.clear();
 		proximoId = 1;
+		semestreVinculo = "2026.2";
 		usuarioAtual = MONITOR_ID;
 		resultado = null;
 		relatorio = null;
@@ -257,6 +262,16 @@ public final class AcompanhamentoStepDefinitions {
 	@Quando("um aluno sem vínculo de monitor ativo na disciplina tenta abrir acompanhamento")
 	public void abrirSemVinculo() {
 		usuarioAtual = OUTRO_ALUNO_ID;
+		try {
+			servico.abrir(ALUNO_ID, DISCIPLINA_ID, 7.0, 75);
+		} catch (RuntimeException e) {
+			excecaoCapturada = e;
+		}
+	}
+
+	@Quando("um monitor aprovado apenas em semestre anterior tenta abrir acompanhamento")
+	public void abrirComVinculoDeSemestreAnterior() {
+		semestreVinculo = "2026.1";
 		try {
 			servico.abrir(ALUNO_ID, DISCIPLINA_ID, 7.0, 75);
 		} catch (RuntimeException e) {
@@ -444,6 +459,28 @@ public final class AcompanhamentoStepDefinitions {
 		assertEquals(2.0, relatorio.variacaoNotas().orElseThrow(), 1e-6);
 		assertEquals(TendenciaEvolucao.EM_EVOLUCAO, relatorio.tendencia());
 		assertEquals(SituacaoDesempenho.META_ATINGIDA, relatorio.situacao());
+	}
+
+	@Quando("o relatório de um acompanhamento encerrado é emitido com filtro de data inicial")
+	public void emitirRelatorioEncerradoComFiltro() {
+		var a = servico.abrir(ALUNO_ID, DISCIPLINA_ID, 7.5, 75);
+		var id = a.getIdentificador().orElseThrow();
+		sessoes.add(sessao(new SessaoIdentificador("1"), AGORA.minusDays(20), false));
+		sessoes.add(sessao(new SessaoIdentificador("2"), AGORA.minusDays(15), false));
+		sessoes.add(sessao(new SessaoIdentificador("3"), AGORA.minusDays(12), false));
+		sessoes.add(sessao(new SessaoIdentificador("4"), AGORA.minusDays(10), false));
+		servico.encerrar(id, "Aluno concluiu todas as metas propostas no plano.");
+		relatorio =
+				servico.emitirRelatorio(
+						id, Optional.of(AGORA.minusDays(13).toLocalDate()), Optional.empty());
+	}
+
+	@Então("o relatório considera apenas as sessões do período escolhido até o encerramento")
+	public void verificarRelatorioEncerradoComFiltro() {
+		assertFalse(relatorio.filtroIgnorado());
+		assertEquals(AGORA.minusDays(13).toLocalDate(), relatorio.de().orElseThrow());
+		assertEquals(AGORA.toLocalDate(), relatorio.ate().orElseThrow());
+		assertEquals(2, relatorio.totalSessoesValidas());
 	}
 
 	@Quando("um aluno não vinculado tenta consultar o relatório de outro aluno")

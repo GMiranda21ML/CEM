@@ -205,6 +205,13 @@ public final class CandidaturaServico
 		Validate.validState(
 				!selecao.inscricoesAbertas(hoje),
 				"A aprovação só é liberada após o término do prazo de inscrição");
+		// RN001: o limite de monitorias simultâneas é conferido de novo na aprovação, porque o
+		// aluno pode ter sido aprovado em outra disciplina enquanto esta candidatura estava pendente.
+		Validate.validState(
+				repositorio.contarMonitoriasAtivasNoSemestre(
+								candidatura.getAluno(), selecao.getSemestre(), selecao.getDisciplina())
+						< LIMITE_MONITORIAS_SEMESTRE,
+				"O aluno já atingiu o limite de 2 monitorias simultâneas no semestre");
 		double notaEntrevista =
 				candidatura
 						.getNotaEntrevista()

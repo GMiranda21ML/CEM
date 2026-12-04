@@ -14,6 +14,11 @@ Funcionalidade: Acompanhamento e relatório de desempenho do aluno
     Então a operação do acompanhamento é recusada
 
   @F013 @RN001
+  Cenário: Monitor aprovado em semestre anterior não pode abrir acompanhamento
+    Quando um monitor aprovado apenas em semestre anterior tenta abrir acompanhamento
+    Então a operação do acompanhamento é recusada
+
+  @F013 @RN001
   Cenário: Monitor não pode abrir acompanhamento para si mesmo
     Quando o monitor tenta abrir acompanhamento para si mesmo
     Então a operação do acompanhamento é recusada
@@ -47,6 +52,11 @@ Funcionalidade: Acompanhamento e relatório de desempenho do aluno
   Cenário: Relatório calcula frequência com reposição, notas, tendência e situação
     Quando o relatório é emitido com sessões realizadas, falta reposta e feedbacks crescentes
     Então o relatório calcula corretamente a frequência, nota inicial, nota atual, tendência em evolução e situação meta atingida
+
+  @F013 @RN001 @RN003
+  Cenário: Relatório de acompanhamento encerrado respeita o período escolhido até o encerramento
+    Quando o relatório de um acompanhamento encerrado é emitido com filtro de data inicial
+    Então o relatório considera apenas as sessões do período escolhido até o encerramento
 
   @F013 @RN007
   Cenário: Acesso ao relatório respeita o perfil do usuário

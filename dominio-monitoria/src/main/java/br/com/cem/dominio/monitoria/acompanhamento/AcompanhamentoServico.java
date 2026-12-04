@@ -92,7 +92,7 @@ public final class AcompanhamentoServico
 						&& usuarioRepositorio.existePorEmail(
 								new UsuarioEmail(getSegurancaServico().getUsuario()),
 								Optional.empty())
-						&& candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(usuarioAtual());
+						&& candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(usuarioAtual(), semestreAtual());
 		if (identificador.isEmpty() || !repositorio.existePorIdentificador(identificador.get())) {
 			return new AcompanhamentoAutorizacoes(
 					false,
@@ -120,6 +120,11 @@ public final class AcompanhamentoServico
 				consulta);
 	}
 
+	/** O vínculo de monitor vale no semestre da seleção em que o aluno foi aprovado (RN004 da F006). */
+	private String semestreAtual() {
+		return Selecao.semestreAtual(relogio.agora().toLocalDate());
+	}
+
 	public Acompanhamento abrir(
 			UsuarioIdentificador alunoId,
 			DisciplinaIdentificador disciplinaId,
@@ -136,7 +141,7 @@ public final class AcompanhamentoServico
 				usuarioRepositorio.existePorIdentificador(alunoId),
 				"Não existe aluno com o identificador informado");
 		var monitorId = usuarioAtual();
-		if (!candidaturaRepositorio.ehMonitorAtivo(monitorId, disciplinaId)) {
+		if (!candidaturaRepositorio.ehMonitorAtivo(monitorId, disciplinaId, semestreAtual())) {
 			throw new NaoAutorizadoExcecao(
 					"Somente aluno com vínculo de monitor ativo na disciplina pode abrir acompanhamento");
 		}

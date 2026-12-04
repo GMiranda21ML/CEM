@@ -154,7 +154,7 @@ class CandidaturaRepositorioTest {
 		CandidaturaIdentificador id = cand.getIdentificador().orElseThrow();
 		assertTrue(repositorio.existePorSelecao(selecaoId));
 		assertTrue(repositorio.existeAtivaPorAlunoEDisciplina(alunoId, disciplinaId));
-		assertFalse(repositorio.ehMonitorAtivo(alunoId, disciplinaId));
+		assertFalse(repositorio.ehMonitorAtivo(alunoId, disciplinaId, "2026.1"));
 		assertEquals(1, repositorio.listarPorSelecao(selecaoId).size());
 
 		var entrevistada = cand.registrarEntrevista(9.0, Optional.of("Ótima"), 8.8);
@@ -162,8 +162,11 @@ class CandidaturaRepositorioTest {
 				entrevistada.aprovar(8.8, agora.toLocalDate().plusDays(12), "Aprovada");
 		repositorio.alterar(aprovada);
 
-		assertTrue(repositorio.ehMonitorAtivo(alunoId, disciplinaId));
-		assertTrue(repositorio.ehMonitorEmAlgumaDisciplina(alunoId));
+		assertTrue(repositorio.ehMonitorAtivo(alunoId, disciplinaId, "2026.1"));
+		assertTrue(repositorio.ehMonitorEmAlgumaDisciplina(alunoId, "2026.1"));
+		// O vínculo de monitor vale só no semestre da seleção.
+		assertFalse(repositorio.ehMonitorAtivo(alunoId, disciplinaId, "2026.2"));
+		assertFalse(repositorio.ehMonitorEmAlgumaDisciplina(alunoId, "2026.2"));
 		assertEquals(
 				1,
 				repositorio.contarMonitoriasAtivasNoSemestre(

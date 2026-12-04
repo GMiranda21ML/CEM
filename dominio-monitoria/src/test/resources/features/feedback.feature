@@ -33,6 +33,11 @@ Funcionalidade: Feedback do aluno por sessão
     Quando o autor edita a nota do feedback e depois o exclui com acompanhamento ativo
     Então o feedback é atualizado e posteriormente removido
 
+  @F013 @RN007
+  Cenário: Professor só consulta feedbacks das sessões sob sua responsabilidade
+    Quando o professor da sessão e um professor de outra disciplina tentam consultar o feedback
+    Então apenas o professor responsável pela sessão consegue consultar o feedback
+
   @F013 @RN002
   Cenário: Edição e exclusão de feedback são bloqueadas quando o acompanhamento está encerrado
     Quando o autor tenta editar ou excluir um feedback após o encerramento do acompanhamento

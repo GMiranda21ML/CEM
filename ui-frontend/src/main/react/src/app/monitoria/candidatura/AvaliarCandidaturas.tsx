@@ -180,16 +180,23 @@ function LinhaCandidato({
   );
 }
 
+const TODAS = 'todas';
+
 export function AvaliarCandidaturas() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [busca, setBusca] = useState('');
   const { data: selecoesData } = useSuspenseQuery(consultaSelecoes());
   const selecoes = selecoesData.resultado.projecoes;
-  const selecaoAtualId = searchParams.get('selecao') ?? selecoes[0]?.identificador ?? '';
+  // "todas" fica explícito na URL; sem o parâmetro, a página abre na primeira seleção.
+  const selecaoParam = searchParams.get('selecao');
+  const todas = selecaoParam === TODAS;
+  const selecaoAtualId = todas ? '' : (selecaoParam ?? selecoes[0]?.identificador ?? '');
   const { data: candData } = useSuspenseQuery(consultaCandidaturas(busca, selecaoAtualId));
 
   const selecaoAtual = selecoes.find((s) => s.identificador === selecaoAtualId);
   const ordenadas = [...candData.resultado.projecoes].sort((a, b) => {
+    // Com "Todas", a classificação é feita dentro de cada seleção.
+    if (a.selecao !== b.selecao) return a.selecao.localeCompare(b.selecao);
     if (a.situacao === 'CANCELADA' && b.situacao !== 'CANCELADA') return 1;
     if (b.situacao === 'CANCELADA' && a.situacao !== 'CANCELADA') return -1;
     const resDiff = (b.resultadoFinal ?? -1) - (a.resultadoFinal ?? -1);
@@ -199,7 +206,7 @@ export function AvaliarCandidaturas() {
     return a.criadaEm.localeCompare(b.criadaEm);
   });
 
-  let rank = 0;
+  const posicoes = new Map<string, number>();
 
   return (
     <>
@@ -219,15 +226,14 @@ export function AvaliarCandidaturas() {
             <label htmlFor="select-selecao">Seleção</label>
             <select
               id="select-selecao"
-              value={selecaoAtualId}
+              value={todas ? TODAS : selecaoAtualId}
               onChange={(e) => {
                 const next = new URLSearchParams(searchParams);
-                if (e.target.value) next.set('selecao', e.target.value);
-                else next.delete('selecao');
+                next.set('selecao', e.target.value);
                 setSearchParams(next);
               }}
             >
-              <option value="">Todas</option>
+              <option value={TODAS}>Todas</option>
               {selecoes.map((s) => (
                 <option key={s.identificador} value={s.identificador}>
                   {s.disciplinaCodigo} · {s.disciplinaNome} ({s.semestre})
@@ -275,7 +281,9 @@ export function AvaliarCandidaturas() {
             </thead>
             <tbody>
               {ordenadas.map((c) => {
-                if (c.situacao !== 'CANCELADA') rank += 1;
+                const anterior = posicoes.get(c.selecao) ?? 0;
+                const rank = c.situacao !== 'CANCELADA' ? anterior + 1 : anterior;
+                posicoes.set(c.selecao, rank);
                 return (
                   <LinhaCandidato
                     key={c.identificador}

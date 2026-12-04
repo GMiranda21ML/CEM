@@ -35,13 +35,15 @@ public interface ICandidaturaRepositorioJpa extends JpaRepository<CandidaturaJpa
 	@Query(
 			"select count(c) > 0 from CandidaturaJpa c where c.aluno.identificador = :aluno"
 					+ " and c.disciplina.identificador = :disciplina"
+					+ " and c.selecao.semestre = :semestre"
 					+ " and c.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.APROVADA")
-	boolean ehMonitorAtivo(Long aluno, Long disciplina);
+	boolean ehMonitorAtivo(Long aluno, Long disciplina, String semestre);
 
 	@Query(
 			"select count(c) > 0 from CandidaturaJpa c where c.aluno.identificador = :aluno"
+					+ " and c.selecao.semestre = :semestre"
 					+ " and c.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.APROVADA")
-	boolean ehMonitorEmAlgumaDisciplina(Long aluno);
+	boolean ehMonitorEmAlgumaDisciplina(Long aluno, String semestre);
 
 	@Query("select c from CandidaturaJpa c where c.selecao.identificador = :selecao")
 	List<CandidaturaJpa> listarPorSelecao(Long selecao);
@@ -78,7 +80,8 @@ select new br.com.cem.aplicacao.monitoria.selecao.SelecaoProjecao(
  s.motivoEncerramento, s.abertaEm, s.encerradaEm,
  (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao <> br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.CANCELADA),
  (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.PENDENTE),
- (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.APROVADA))
+ (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.APROVADA),
+ (select count(ca) from CandidaturaJpa ca where ca.selecao = s))
 from SelecaoJpa s join s.disciplina d join d.curso c join d.professor p
 where s.situacao = br.com.cem.dominio.monitoria.selecao.SelecaoSituacao.ABERTA
   and s.prazoInscricao >= :hoje

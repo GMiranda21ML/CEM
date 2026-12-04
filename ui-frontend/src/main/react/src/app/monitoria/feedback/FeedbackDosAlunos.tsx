@@ -1,12 +1,12 @@
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { chamarApi, clienteConsultas, mensagemErro, useAutenticacao, useNotificacoes } from '../../../d5';
 import {
   type AutorizacoesFeedback,
-  consultaAcompanhamentos,
   consultaContexto,
   consultaFeedbacks,
+  consultaSessao,
   consultaSessoes,
   type FeedbackProjecao,
 } from '../api';
@@ -33,7 +33,6 @@ export async function loader() {
 function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void }) {
   const { data: sessoesData } = useSuspenseQuery(consultaSessoes());
   const { data: contexto } = useSuspenseQuery(consultaContexto);
-  const { data: acompData } = useSuspenseQuery(consultaAcompanhamentos());
   const { publicar } = useNotificacoes();
 
   // Só sessões já realizadas (encerradas e não canceladas) aceitam feedback (RN002 da F013).
@@ -41,18 +40,26 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
   const sessoesRealizadas = sessoesData.resultado.projecoes.filter(
     (s) => !s.cancelada && new Date(s.fim) <= agora && (!contexto.usuario || s.monitor === contexto.usuario),
   );
-  const alunosPessoas = contexto.pessoas.filter((p) => p.papel === 'ALUNO');
-  const alunosAcomp = acompData.resultado.projecoes;
 
-  const { register, handleSubmit, reset, formState } = useForm<FormFeedback>({
+  const { register, handleSubmit, reset, formState, watch, setValue } = useForm<FormFeedback>({
     mode: 'onChange',
-    values: {
+    defaultValues: {
       sessao: sessoesRealizadas[0]?.identificador ?? '',
-      aluno: alunosAcomp[0]?.aluno ?? alunosPessoas[0]?.identificador ?? '',
+      aluno: '',
       nota: '',
       comentario: '',
     },
   });
+
+  // Só os alunos que participaram da sessão escolhida podem receber feedback (RN002 da F013).
+  const sessaoEscolhida = watch('sessao');
+  const { data: sessaoData, isFetching: carregandoAlunos } = useQuery(
+    consultaSessao(sessaoEscolhida),
+  );
+  const participantes = sessaoEscolhida ? (sessaoData?.agregado.alunos ?? []) : [];
+  const alunosPessoas = contexto.pessoas.filter(
+    (p) => p.papel === 'ALUNO' && participantes.includes(p.identificador),
+  );
 
   const registrar = useMutation({
     mutationFn: (dados: FormFeedback) =>
@@ -84,7 +91,13 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
       >
         <div className="field full">
           <label htmlFor="fb-sessao">Sessão *</label>
-          <select id="fb-sessao" {...register('sessao', { required: true })}>
+          <select
+            id="fb-sessao"
+            {...register('sessao', {
+              required: true,
+              onChange: () => setValue('aluno', '', { shouldValidate: true }),
+            })}
+          >
             <option value="">Selecione uma sessão...</option>
             {sessoesRealizadas.map((s) => (
               <option key={s.identificador} value={s.identificador}>
@@ -97,7 +110,15 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
         <div className="field">
           <label htmlFor="fb-aluno">Aluno *</label>
           <select id="fb-aluno" {...register('aluno', { required: true })}>
-            <option value="">Selecione um aluno...</option>
+            <option value="">
+              {!sessaoEscolhida
+                ? 'Escolha a sessão primeiro'
+                : carregandoAlunos
+                  ? 'Carregando participantes...'
+                  : alunosPessoas.length
+                    ? 'Selecione um aluno...'
+                    : 'Nenhum aluno participou desta sessão'}
+            </option>
             {alunosPessoas.map((p) => (
               <option key={p.identificador} value={p.identificador}>
                 {p.nome}
@@ -288,6 +309,9 @@ export function FeedbackDosAlunos() {
   const [busca, setBusca] = useState('');
   const { data } = useSuspenseQuery(consultaFeedbacks(busca));
   const aut = autorizacoesDe('feedback') as AutorizacoesFeedback | undefined;
+  // Só o autor edita ou exclui o feedback (RN002 da F013); um monitor também pode ser aluno.
+  const { data: contexto } = useQuery(consultaContexto);
+  const usuarioAtual = contexto?.usuario;
 
   const atualizar = () =>
     clienteConsultas.invalidateQueries({ queryKey: ['funcionalidades', 'monitoria'] });
@@ -328,7 +352,7 @@ export function FeedbackDosAlunos() {
             <CartaoFeedback
               key={f.identificador}
               feedback={f}
-              podeGerenciar={Boolean(aut?.registrar)}
+              podeGerenciar={Boolean(aut?.registrar) && f.autor === usuarioAtual}
               aoAtualizar={atualizar}
             />
           ))}

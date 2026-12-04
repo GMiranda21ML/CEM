@@ -8,6 +8,7 @@ import br.com.cem.dominio.monitoria.acompanhamento.spi.IAcompanhamentoRepositori
 import br.com.cem.dominio.monitoria.candidatura.spi.ICandidaturaRepositorio;
 import br.com.cem.dominio.monitoria.falta.spi.IFaltaRepositorio;
 import br.com.cem.dominio.monitoria.feedback.spi.IFeedbackRepositorio;
+import br.com.cem.dominio.monitoria.selecao.Selecao;
 import br.com.cem.dominio.monitoria.sessao.SessaoIdentificador;
 import br.com.cem.dominio.monitoria.sessao.SessaoServico;
 import br.com.cem.dominio.monitoria.sessao.spi.ISessaoRepositorio;
@@ -69,7 +70,8 @@ public final class FeedbackServico
 						&& usuarioRepositorio.existePorEmail(
 								new UsuarioEmail(getSegurancaServico().getUsuario()),
 								Optional.empty())
-						&& candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(usuarioAtual());
+						&& candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(
+								usuarioAtual(), Selecao.semestreAtual(relogio.agora().toLocalDate()));
 		boolean professor = papel(Autorizacao.PROFESSOR);
 		boolean aluno = papel(Autorizacao.ALUNO);
 		if (identificador.isEmpty() || !repositorio.existePorIdentificador(identificador.get())) {
@@ -84,9 +86,17 @@ public final class FeedbackServico
 		var feedback = repositorio.buscarPorIdentificador(identificador.get());
 		var atual = usuarioAtual();
 		boolean autor = ehMonitor && feedback.getAutor().equals(atual);
+		// RN007 da F013: o professor só consulta feedbacks das sessões das disciplinas pelas quais
+		// é responsável.
+		boolean professorDaSessao =
+				professor
+						&& sessaoRepositorio.existePorIdentificador(feedback.getSessao())
+						&& sessaoRepositorio.buscarPorIdentificador(feedback.getSessao())
+								.getProfessor()
+								.equals(atual);
 		return new FeedbackAutorizacoes(
 				false,
-				autor || feedback.getAluno().equals(atual) || professor,
+				autor || feedback.getAluno().equals(atual) || professorDaSessao,
 				false,
 				autor,
 				ehMonitor,

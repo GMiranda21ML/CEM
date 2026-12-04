@@ -68,6 +68,11 @@ Funcionalidade: Candidatura e aprovação de monitor
     Quando o professor tenta aprovar um candidato com resultado abaixo do patamar mínimo
     Então a operação da candidatura é recusada
 
+  @F006 @RN001
+  Cenário: Aprovação é bloqueada se o aluno atingiu o limite de monitorias no semestre
+    Quando o professor tenta aprovar um candidato que passou a ter duas monitorias ativas no semestre
+    Então a operação da candidatura é recusada
+
   @F006 @RN004
   Cenário: Aprovação deve respeitar a ordem de classificação e desempate
     Quando o professor tenta aprovar um candidato havendo outro mais bem classificado pendente

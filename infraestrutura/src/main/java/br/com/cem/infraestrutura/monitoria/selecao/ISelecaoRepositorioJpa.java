@@ -28,7 +28,8 @@ select new br.com.cem.aplicacao.monitoria.selecao.SelecaoProjecao(
  s.motivoEncerramento, s.abertaEm, s.encerradaEm,
  (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao <> br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.CANCELADA),
  (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.PENDENTE),
- (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.APROVADA))
+ (select count(ca) from CandidaturaJpa ca where ca.selecao = s and ca.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.APROVADA),
+ (select count(ca) from CandidaturaJpa ca where ca.selecao = s))
 from SelecaoJpa s join s.disciplina d join d.curso c join d.professor p
 where (:coordenador = true
   or (:professor = true and p.identificador = :usuario)

@@ -1,4 +1,4 @@
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
@@ -7,6 +7,7 @@ import {
   type AcompanhamentoProjecao,
   type AutorizacoesAcompanhamento,
   consultaAcompanhamentos,
+  consultaContexto,
   consultaOpcoesAcompanhamento,
 } from '../api';
 
@@ -386,6 +387,10 @@ export function Acompanhamentos() {
   const [busca, setBusca] = useState('');
   const { data } = useSuspenseQuery(consultaAcompanhamentos(busca));
   const aut = autorizacoesDe('acompanhamento') as AutorizacoesAcompanhamento | undefined;
+  // Um monitor também pode ser aluno acompanhado: só o monitor responsável ou o professor da
+  // disciplina gerenciam o acompanhamento (RN001 da F013).
+  const { data: contexto } = useQuery(consultaContexto);
+  const usuarioAtual = contexto?.usuario;
 
   const atualizar = () =>
     clienteConsultas.invalidateQueries({ queryKey: ['funcionalidades', 'monitoria'] });
@@ -426,7 +431,11 @@ export function Acompanhamentos() {
             <CartaoAcompanhamento
               key={a.identificador}
               acomp={a}
-              podeEditar={Boolean(aut?.editarMetas)}
+              podeEditar={
+                Boolean(aut?.editarMetas) &&
+                usuarioAtual !== undefined &&
+                (a.monitor === usuarioAtual || a.professor === usuarioAtual)
+              }
               podeRelatorio={Boolean(aut?.relatorio)}
               aoAtualizar={atualizar}
             />
