@@ -14,7 +14,7 @@ import {
 interface FormFeedback {
   sessao: string;
   aluno: string;
-  nota: number;
+  nota: number | '';
   comentario: string;
 }
 
@@ -36,7 +36,11 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
   const { data: acompData } = useSuspenseQuery(consultaAcompanhamentos());
   const { publicar } = useNotificacoes();
 
-  const sessoesRealizadas = sessoesData.resultado.projecoes.filter((s) => !s.cancelada);
+  // Só sessões já realizadas (encerradas e não canceladas) aceitam feedback (RN002 da F013).
+  const agora = new Date();
+  const sessoesRealizadas = sessoesData.resultado.projecoes.filter(
+    (s) => !s.cancelada && new Date(s.fim) <= agora && (!contexto.usuario || s.monitor === contexto.usuario),
+  );
   const alunosPessoas = contexto.pessoas.filter((p) => p.papel === 'ALUNO');
   const alunosAcomp = acompData.resultado.projecoes;
 
@@ -45,7 +49,7 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
     values: {
       sessao: sessoesRealizadas[0]?.identificador ?? '',
       aluno: alunosAcomp[0]?.aluno ?? alunosPessoas[0]?.identificador ?? '',
-      nota: 8.0,
+      nota: '',
       comentario: '',
     },
   });
@@ -62,7 +66,7 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
         },
       }),
     onSuccess: () => {
-      reset({ nota: 8.0, comentario: '', sessao: '', aluno: '' });
+      reset({ nota: '', comentario: '', sessao: '', aluno: '' });
       aoConcluir();
       publicar('sucesso', 'Feedback registrado para a sessão.');
     },
@@ -110,7 +114,14 @@ function FormularioRegistrarFeedback({ aoConcluir }: { aoConcluir: () => void })
             step="0.1"
             min={0}
             max={10}
-            {...register('nota', { required: true, min: 0, max: 10, valueAsNumber: true })}
+            placeholder="Nota (0 a 10)"
+            {...register('nota', {
+              required: true,
+              min: 0,
+              max: 10,
+              valueAsNumber: true,
+              validate: (valor) => typeof valor === 'number' && !Number.isNaN(valor),
+            })}
           />
         </div>
 

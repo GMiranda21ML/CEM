@@ -34,7 +34,7 @@ function LinhaCandidato({
 }) {
   const { publicar } = useNotificacoes();
   const [nota, setNota] = useState(
-    candidatura.notaEntrevista !== null ? String(candidatura.notaEntrevista) : '8.0',
+    candidatura.notaEntrevista !== null ? String(candidatura.notaEntrevista) : '',
   );
   const [comentario, setComentario] = useState(candidatura.comentarioEntrevista ?? '');
 
@@ -79,8 +79,10 @@ function LinhaCandidato({
   });
 
   const pendente = candidatura.situacao === 'PENDENTE' && selecao?.situacao !== 'ENCERRADA';
+  // A nota começa vazia: o professor precisa digitá-la antes de salvar a entrevista.
+  const notaValida = nota.trim() !== '' && Number(nota) >= 0 && Number(nota) <= 10;
   const previaFinal =
-    selecao && !Number.isNaN(Number(nota))
+    selecao && notaValida
       ? ((selecao.pesoCr * candidatura.cr + selecao.pesoEntrevista * Number(nota)) / 100).toFixed(2)
       : '—';
 
@@ -109,6 +111,7 @@ function LinhaCandidato({
               min={0}
               max={10}
               step="0.1"
+              placeholder="Nota (0 a 10)"
               value={nota}
               onChange={(e) => setNota(e.target.value)}
             />
@@ -121,7 +124,7 @@ function LinhaCandidato({
             <button
               type="button"
               className="button button-secondary button-small"
-              disabled={salvarEntrevista.isPending}
+              disabled={!notaValida || salvarEntrevista.isPending}
               onClick={() => salvarEntrevista.mutate()}
             >
               Salvar entrevista (prévia {previaFinal})
