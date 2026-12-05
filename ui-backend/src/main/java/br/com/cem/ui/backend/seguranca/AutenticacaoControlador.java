@@ -45,6 +45,7 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 			acompanhamentoServico;
 	private final br.com.cem.dominio.monitoria.feedback.FeedbackServico feedbackServico;
 	private final br.com.cem.dominio.comunicacao.notificacao.NotificacaoServico notificacaoServico;
+	private final br.com.cem.dominio.monitoria.material.MaterialServico materialServico;
 
 	public AutenticacaoControlador(
 			ISegurancaServico segurancaServico,
@@ -69,7 +70,8 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 			br.com.cem.dominio.monitoria.acompanhamento.AcompanhamentoServico
 					acompanhamentoServico,
 			br.com.cem.dominio.monitoria.feedback.FeedbackServico feedbackServico,
-			br.com.cem.dominio.comunicacao.notificacao.NotificacaoServico notificacaoServico) {
+			br.com.cem.dominio.comunicacao.notificacao.NotificacaoServico notificacaoServico,
+			br.com.cem.dominio.monitoria.material.MaterialServico materialServico) {
 		super(segurancaServico);
 
 		this.dominioEmailServico = Objects.requireNonNull(dominioEmailServico);
@@ -92,6 +94,7 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 		this.acompanhamentoServico = Objects.requireNonNull(acompanhamentoServico);
 		this.feedbackServico = Objects.requireNonNull(feedbackServico);
 		this.notificacaoServico = Objects.requireNonNull(notificacaoServico);
+		this.materialServico = Objects.requireNonNull(materialServico);
 	}
 
 	@Override
@@ -126,6 +129,7 @@ public class AutenticacaoControlador extends AutenticacaoControladorAbstrato {
 				candidaturaServico.criarAutorizacoes(Optional.empty()),
 				acompanhamentoServico.criarAutorizacoes(Optional.empty()),
 				feedbackServico.criarAutorizacoes(Optional.empty()),
-				notificacaoServico.criarAutorizacoes(Optional.empty()));
+				notificacaoServico.criarAutorizacoes(Optional.empty()),
+				materialServico.criarAutorizacoes(Optional.empty()));
 	}
 }

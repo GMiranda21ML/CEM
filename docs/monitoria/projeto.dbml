@@ -194,5 +194,20 @@ Table FDB_FEEDBACK {
   }
 }
 
+// Funcionalidade F005
+Table MAT_MATERIAL {
+  MAT_ID bigint [pk, increment]
+  SES_ID bigint [not null]
+  USR_ID bigint [not null, note: 'Autor']
+  MAT_TITULO varchar(120) [not null]
+  MAT_LINK varchar(500) [not null]
+  MAT_CRIADO_EM datetime [not null]
+
+  indexes {
+    (SES_ID) [note: 'Materiais de uma sessão']
+  }
+}
+
 Ref: CND_CANDIDATURA.SEL_ID > SEL_SELECAO.SEL_ID
 Ref: FDB_FEEDBACK.SES_ID > SES_SESSAO.SES_ID
+Ref: MAT_MATERIAL.SES_ID > SES_SESSAO.SES_ID

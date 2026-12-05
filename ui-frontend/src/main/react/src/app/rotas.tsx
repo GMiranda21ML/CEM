@@ -59,6 +59,13 @@ export const rotas = [
             }),
           },
           {
+            path: 'monitoria/material/pesquisa',
+            lazy: async () => {
+              const modulo = await import('./monitoria/material/Materiais');
+              return { Component: modulo.Materiais, loader: modulo.loader };
+            },
+          },
+          {
             path: 'monitoria/falta/pesquisa',
             lazy: async () => {
               const modulo = await import('./monitoria/falta/FaltasEReposicao');

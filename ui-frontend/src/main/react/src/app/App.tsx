@@ -77,6 +77,9 @@ export function App() {
                   {(autorizacoesDe('notificacao') as { enviarManual?: boolean } | undefined)?.enviarManual && (
                     <ItemMenu caminho="/comunicacao/notificacao/enviar">Enviar notificação</ItemMenu>
                   )}
+                  {autorizacoesDe('material')?.buscar && (
+                    <ItemMenu caminho="/monitoria/material/pesquisa">Materiais</ItemMenu>
+                  )}
                   {autorizacoesDe('faq')?.buscar && (
                     <ItemMenu caminho="/comunicacao/faq/pesquisa">
                       {autorizacoesDe('faq')?.incluir ? 'FAQ' : 'Ajuda (FAQ)'}

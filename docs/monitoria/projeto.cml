@@ -409,5 +409,43 @@ BoundedContext monitoria implements monitoria {
 				void excluir(@FeedbackIdentificador identificador);
 			}
 		}
+		// Funcionalidade F005
+		Aggregate Material {
+			Entity Material {
+				aggregateRoot
+
+				-MaterialIdentificador identificador key
+				-SessaoIdentificador sessao
+				-UsuarioIdentificador autor
+				String titulo
+				-MaterialLink link
+				DateTime criadoEm
+
+				Repository MaterialRepository {
+					@Material incluir(@Material agregado);
+					boolean existePorIdentificador(@MaterialIdentificador identificador);
+					@Material buscarPorIdentificador(@MaterialIdentificador identificador);
+					void alterar(@Material agregado);
+					void excluir(@MaterialIdentificador identificador);
+					List<@Material> listarPorSessao(@SessaoIdentificador sessao);
+				}
+			}
+
+			ValueObject MaterialIdentificador {
+				String valor
+			}
+
+			ValueObject MaterialLink {
+				String valor
+			}
+
+			Service MaterialServico {
+				@Material buscar(@MaterialIdentificador identificador);
+				@Material anexar(@SessaoIdentificador sessao, String titulo, String link);
+				void alterar(@Material agregado);
+				void excluir(@MaterialIdentificador identificador);
+				List<@Material> listarPorSessao(@SessaoIdentificador sessao);
+			}
+		}
 	}
 }
