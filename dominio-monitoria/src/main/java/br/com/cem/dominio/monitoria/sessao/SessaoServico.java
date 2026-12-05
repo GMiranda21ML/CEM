@@ -7,6 +7,7 @@ import br.com.cem.dominio.acesso.usuario.UsuarioEmail;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
+import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoSessaoServico;
 import br.com.cem.dominio.monitoria.sessao.spi.ISessaoRepositorio;
 import br.com.cem.dominio.spi.IEnviadorEmailServico;
 import br.com.cem.dominio.spi.IRelogioServico;
@@ -32,6 +33,7 @@ public final class SessaoServico
 	private final ICampusRepositorio campusRepositorio;
 	private final IEnviadorEmailServico enviadorEmail;
 	private final IRelogioServico relogio;
+	private final INotificacaoSessaoServico notificacaoServico;
 
 	public SessaoServico(
 			ISegurancaServico seguranca,
@@ -39,7 +41,8 @@ public final class SessaoServico
 			IUsuarioRepositorio usuarioRepositorio,
 			ICampusRepositorio campusRepositorio,
 			IEnviadorEmailServico enviadorEmail,
-			IRelogioServico relogio) {
+			IRelogioServico relogio,
+			INotificacaoSessaoServico notificacaoServico) {
 		super(
 				seguranca,
 				repositorio,
@@ -50,6 +53,7 @@ public final class SessaoServico
 		this.campusRepositorio = Objects.requireNonNull(campusRepositorio);
 		this.enviadorEmail = Objects.requireNonNull(enviadorEmail);
 		this.relogio = Objects.requireNonNull(relogio);
+		this.notificacaoServico = Objects.requireNonNull(notificacaoServico);
 	}
 
 	@Override
@@ -146,6 +150,8 @@ public final class SessaoServico
 		validarInclusao(sessao);
 		var cadastrada = repositorio.incluir(sessao);
 		notificarParticipantes(cadastrada, "Uma sessão foi marcada para você.");
+		notificacaoServico.notificarAgendamento(cadastrada.getIdentificador().orElseThrow().toString(),
+				cadastrada.getDisciplina(), cadastrada.getMonitor(), cadastrada.getAlunos());
 		return cadastrada;
 	}
 
@@ -214,6 +220,8 @@ public final class SessaoServico
 		var remarcada = sessao.remarcar(novoInicio, novoFim);
 		repositorio.alterar(remarcada);
 		notificarParticipantes(remarcada, "O horário da sessão foi remarcado.");
+		notificacaoServico.notificarAlteracao(remarcada.getIdentificador().orElseThrow().toString(),
+				remarcada.getDisciplina(), remarcada.getMonitor(), remarcada.getAlunos());
 		return remarcada;
 	}
 
@@ -256,6 +264,8 @@ public final class SessaoServico
 		var sessao = repositorio.buscarPorIdentificador(id);
 		repositorio.bloquearAgenda(sessao.getMonitor());
 		repositorio.alterar(sessao.cancelar());
+		notificacaoServico.notificarCancelamento(id.toString(), sessao.getDisciplina(), sessao.getMonitor(),
+				sessao.getAlunos());
 	}
 
 }

@@ -1,11 +1,15 @@
 import "../compartilhado/projeto.cml"
 import "../acesso/projeto.cml"
+import "../comunicacao/projeto.cml"
 
 ContextMap {
-	contains monitoria, acesso, compartilhado
+	contains monitoria, acesso, comunicacao, compartilhado
 
 	monitoria Downstream-Upstream compartilhado
 	monitoria Downstream-Upstream acesso
+	// A sessão avisa o NotificacaoSessaoServico (F004) quando é agendada, remarcada ou
+	// cancelada; comunicacao não depende de monitoria, só o contrário.
+	monitoria Downstream-Upstream comunicacao
 }
 
 BoundedContext monitoria implements monitoria {

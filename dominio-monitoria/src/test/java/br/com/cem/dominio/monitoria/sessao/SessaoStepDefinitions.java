@@ -9,6 +9,7 @@ import br.com.cem.dominio.acesso.campus.CampusIdentificador;
 import br.com.cem.dominio.acesso.campus.spi.ICampusRepositorio;
 import br.com.cem.dominio.acesso.usuario.*;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
+import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoSessaoServico;
 import br.com.cem.dominio.monitoria.sessao.spi.ISessaoRepositorio;
 import br.com.cem.dominio.spi.IEnviadorEmailServico;
 import br.com.cem.dominio.spi.IRelogioServico;
@@ -38,7 +39,9 @@ public final class SessaoStepDefinitions {
 	private final ICampusRepositorio campi = mock(ICampusRepositorio.class);
 	private final IEnviadorEmailServico email = mock(IEnviadorEmailServico.class);
 	private final IRelogioServico relogio = mock(IRelogioServico.class);
-	private final SessaoServico servico = new SessaoServico(seguranca, repositorio, usuarios, campi, email, relogio);
+	private final INotificacaoSessaoServico notificacaoServico = mock(INotificacaoSessaoServico.class);
+	private final SessaoServico servico =
+			new SessaoServico(seguranca, repositorio, usuarios, campi, email, relogio, notificacaoServico);
 	private final SessaoIdentificador identificador = new SessaoIdentificador("1");
 	private Sessao sessao;
 	private RuntimeException excecaoCapturada;

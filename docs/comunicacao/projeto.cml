@@ -141,5 +141,54 @@ BoundedContext comunicacao implements comunicacao {
 				void alterar(@Aviso agregado);
 			}
 		}
+		// Funcionalidade F004
+		Aggregate Notificacao {
+			Entity Notificacao {
+				aggregateRoot
+
+				-NotificacaoIdentificador identificador key
+				-UsuarioIdentificador destinatario
+				TipoNotificacao tipo
+				String titulo
+				String texto
+				nullable String sessaoReferencia
+				boolean lida
+				DateTime criadaEm
+
+				Repository NotificacaoRepository {
+					@Notificacao incluir(@Notificacao agregado);
+					boolean existePorIdentificador(@NotificacaoIdentificador identificador);
+					@Notificacao buscarPorIdentificador(@NotificacaoIdentificador identificador);
+					void alterar(@Notificacao agregado);
+					boolean existeParaSessao(String sessaoReferencia, TipoNotificacao tipo);
+				}
+			}
+
+			enum TipoNotificacao {
+				AGENDAMENTO, ALTERACAO, CANCELAMENTO, LEMBRETE_24H, LEMBRETE_1H, MANUAL
+			}
+
+			ValueObject NotificacaoIdentificador { String valor }
+
+			Service DestinatariosNotificacaoServico {
+				List<UsuarioIdentificador> listarAtivosPorPapel(Autorizacao papel);
+			}
+
+			// Chamado pelo subdomínio monitoria quando uma sessão é agendada, remarcada ou
+			// cancelada; usa só tipos neutros para não criar dependência de comunicacao para
+			// monitoria (quem depende é monitoria, numa única direção).
+			Service NotificacaoSessaoServico {
+				void notificarAgendamento(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, List<UsuarioIdentificador> alunos);
+				void notificarAlteracao(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, List<UsuarioIdentificador> alunos);
+				void notificarCancelamento(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, List<UsuarioIdentificador> alunos);
+			}
+
+			Service NotificacaoServico {
+				void enviarManual(List<Autorizacao> papeisAlvo, String titulo, String texto);
+				void marcarComoLida(@NotificacaoIdentificador identificador);
+				void verificarLembrete(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, List<UsuarioIdentificador> alunos, DateTime inicio, boolean cancelada);
+				List<Notificacao> listarHistorico(boolean apenasNaoLidas);
+			}
+		}
 	}
 }
