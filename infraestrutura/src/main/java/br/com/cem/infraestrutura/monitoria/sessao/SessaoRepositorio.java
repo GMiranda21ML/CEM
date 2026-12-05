@@ -39,6 +39,15 @@ public class SessaoRepositorio
 				.toList();
 	}
 
+	@Override
+	public Collection<Sessao> listarFuturas(LocalDateTime agora, LocalDateTime limite) {
+		Objects.requireNonNull(agora);
+		Objects.requireNonNull(limite);
+		return repositorioJpa.listarFuturas(agora, limite).stream()
+				.map(this::paraAgregado)
+				.toList();
+	}
+
 	public SessaoRepositorio(
 			ISessaoRepositorioJpa repositorioJpa,
 			IUsuarioRepositorioJpa usuarioRepositorioJpa,

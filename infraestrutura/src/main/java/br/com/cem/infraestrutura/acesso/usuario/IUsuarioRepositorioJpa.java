@@ -30,6 +30,8 @@ public interface IUsuarioRepositorioJpa extends JpaRepository<UsuarioJpa, Long> 
 	List<UsuarioJpa> buscarPorCursoEPapelESituacao(
 			String curso, Autorizacao papel, UsuarioSituacao situacao);
 
+	List<UsuarioJpa> findByPapelAndSituacao(Autorizacao papel, UsuarioSituacao situacao);
+
 	@Query(
 			"""
 			select new br.com.cem.aplicacao.acesso.usuario.UsuarioProjecao(u.identificador, u.nome, u.email, u.papel, u.curso, u.campus, u.situacao)

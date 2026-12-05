@@ -20,6 +20,13 @@ public interface ISessaoRepositorio extends IAgregadoRepositorio<SessaoIdentific
 		return List.of();
 	}
 
+	/** Sessões não canceladas com início entre os dois horários (usado pelos lembretes do F004). */
+	default Collection<Sessao> listarFuturas(LocalDateTime agora, LocalDateTime limite) {
+		Objects.requireNonNull(agora);
+		Objects.requireNonNull(limite);
+		return List.of();
+	}
+
 	boolean conflita(
 			UsuarioIdentificador monitor,
 			UsuarioIdentificador aluno,

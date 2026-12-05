@@ -23,6 +23,10 @@ public interface ISessaoRepositorioJpa extends JpaRepository<SessaoJpa, Long> {
 	@Query("select s from SessaoJpa s where lower(s.disciplina) = lower(:disciplina)")
 	List<SessaoJpa> listarPorDisciplina(String disciplina);
 
+	@EntityGraph(attributePaths = {"alunos", "respostas"})
+	@Query("select s from SessaoJpa s where s.cancelada = false and s.inicio between :agora and :limite")
+	List<SessaoJpa> listarFuturas(LocalDateTime agora, LocalDateTime limite);
+
 	@Override
 	@EntityGraph(attributePaths = {"alunos", "respostas"})
 	Optional<SessaoJpa> findById(Long identificador);

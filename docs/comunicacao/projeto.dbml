@@ -53,3 +53,29 @@ Table AVS_AVISO {
   AVS_ATIVO boolean [not null]
   AVS_PUBLICADO_EM datetime [not null]
 }
+
+// Funcionalidade F004
+Enum TIPO_NOTIFICACAO {
+  AGENDAMENTO
+  ALTERACAO
+  CANCELAMENTO
+  LEMBRETE_24H
+  LEMBRETE_1H
+  MANUAL
+}
+
+Table NTF_NOTIFICACAO {
+  NTF_ID bigint [pk, increment]
+  USR_ID bigint [not null, note: 'Destinatário']
+  NTF_TIPO TIPO_NOTIFICACAO [not null]
+  NTF_TITULO varchar(80) [not null]
+  NTF_TEXTO varchar(500) [not null]
+  NTF_SESSAO_REFERENCIA varchar(100) [note: 'Identificador da sessão de monitoria, vazio nas notificações manuais']
+  NTF_LIDA boolean [not null]
+  NTF_CRIADA_EM datetime [not null]
+
+  indexes {
+    (USR_ID, NTF_LIDA) [note: 'Histórico do destinatário, filtrável por lida/não lida']
+    (NTF_SESSAO_REFERENCIA, NTF_TIPO) [note: 'Evita duplicar notificação automática/lembrete da mesma sessão']
+  }
+}
