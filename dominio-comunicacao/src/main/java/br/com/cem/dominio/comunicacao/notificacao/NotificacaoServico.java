@@ -15,6 +15,7 @@ import br.com.cem.dominio.acesso.usuario.UsuarioEmail;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
 import br.com.cem.dominio.comunicacao.notificacao.spi.IDestinatariosNotificacaoServico;
+import br.com.cem.dominio.comunicacao.notificacao.spi.IMonitorNotificacaoServico;
 import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoRepositorio;
 import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoSessaoServico;
 import br.com.cem.dominio.spi.IRelogioServico;
@@ -36,15 +37,18 @@ public final class NotificacaoServico
 	private final IRelogioServico relogio;
 	private final IUsuarioRepositorio usuarios;
 	private final IDestinatariosNotificacaoServico destinatarios;
+	private final IMonitorNotificacaoServico monitores;
 
 	public NotificacaoServico(ISegurancaServico segurancaServico, INotificacaoRepositorio repositorio,
-			IRelogioServico relogio, IUsuarioRepositorio usuarios, IDestinatariosNotificacaoServico destinatarios) {
+			IRelogioServico relogio, IUsuarioRepositorio usuarios, IDestinatariosNotificacaoServico destinatarios,
+			IMonitorNotificacaoServico monitores) {
 		super(segurancaServico, repositorio, IDENTIFICADOR_EXISTENTE_MODELO, IDENTIFICADOR_INEXISTENTE_MODELO);
 
 		this.repositorio = Objects.requireNonNull(repositorio);
 		this.relogio = Objects.requireNonNull(relogio);
 		this.usuarios = Objects.requireNonNull(usuarios);
 		this.destinatarios = Objects.requireNonNull(destinatarios);
+		this.monitores = Objects.requireNonNull(monitores);
 	}
 
 	@Override
@@ -52,13 +56,25 @@ public final class NotificacaoServico
 		Objects.requireNonNull(identificador);
 
 		var enviarManual = possuiPapel(Autorizacao.ADMINISTRADOR) || possuiPapel(Autorizacao.COORDENADOR)
-				|| possuiPapel(Autorizacao.PROFESSOR);
+				|| possuiPapel(Autorizacao.PROFESSOR) || ehMonitor();
 
 		var destinatarioDaNotificacao = identificador.isPresent() && repositorio.existePorIdentificador(identificador.get())
 				&& ehDestinatario(repositorio.buscarPorIdentificador(identificador.get()));
 
 		return new NotificacaoAutorizacoes(false, estaAutenticado(), false, false, enviarManual,
 				destinatarioDaNotificacao);
+	}
+
+	private boolean ehMonitor() {
+		if (!possuiPapel(Autorizacao.ALUNO)) {
+			return false;
+		}
+		return monitores.eMonitor(usuarioAtual());
+	}
+
+	private UsuarioIdentificador usuarioAtual() {
+		return usuarios.buscarPorEmail(new UsuarioEmail(getSegurancaServico().getUsuario())).getIdentificador()
+				.orElseThrow();
 	}
 
 	private boolean possuiPapel(Autorizacao papel) {
@@ -86,7 +102,11 @@ public final class NotificacaoServico
 		return usuario.getEmailInstitucional().toString().equalsIgnoreCase(getSegurancaServico().getUsuario());
 	}
 
-	/** Envia uma notificação manual para todos os usuários ativos dos perfis escolhidos (RN001/RN002). */
+	/**
+	 * Envia uma notificação manual para todos os usuários ativos dos perfis escolhidos
+	 * (RN001/RN002). Coordenador, professor e monitor só alcançam o próprio domínio de e-mail;
+	 * o administrador não tem essa restrição (RN002a).
+	 */
 	public void enviarManual(Collection<Autorizacao> papeisAlvo, String titulo, String texto) {
 		Objects.requireNonNull(papeisAlvo);
 		Objects.requireNonNull(titulo);
@@ -95,20 +115,28 @@ public final class NotificacaoServico
 		validarAutorizacao(Optional.empty(), NotificacaoAutorizacoes::getEnviarManual);
 		Validate.notEmpty(papeisAlvo, "Escolha ao menos um perfil destinatário");
 
+		var dominioRemetente = possuiPapel(Autorizacao.ADMINISTRADOR) ? Optional.<String>empty()
+				: Optional.of(usuarios.buscarPorIdentificador(usuarioAtual()).getEmailInstitucional().getDominio());
+
 		for (var papel : papeisAlvo) {
 			var usuariosDoPapel = destinatarios.listarAtivosPorPapel(papel);
 			for (var destinatario : usuariosDoPapel) {
+				if (dominioRemetente.isPresent() && !mesmoDominio(destinatario, dominioRemetente.get())) {
+					continue;
+				}
 				repositorio.incluir(new Notificacao(Optional.empty(), destinatario, TipoNotificacao.MANUAL, titulo,
 						texto, Optional.empty(), false, relogio.agora()));
 			}
 		}
 	}
 
+	private boolean mesmoDominio(UsuarioIdentificador destinatario, String dominio) {
+		return usuarios.buscarPorIdentificador(destinatario).getEmailInstitucional().getDominio().equals(dominio);
+	}
+
 	/** Lista o histórico de notificações do próprio usuário autenticado (RN006). */
 	public Collection<Notificacao> listarHistorico(boolean apenasNaoLidas) {
-		var eu = usuarios.buscarPorEmail(new UsuarioEmail(getSegurancaServico().getUsuario())).getIdentificador()
-				.orElseThrow();
-		return repositorio.listarPorDestinatario(eu, apenasNaoLidas);
+		return repositorio.listarPorDestinatario(usuarioAtual(), apenasNaoLidas);
 	}
 
 	/** Marca uma notificação como lida; só o próprio destinatário pode fazer isso (RN005). */

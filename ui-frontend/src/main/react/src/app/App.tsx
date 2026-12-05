@@ -71,6 +71,12 @@ export function App() {
                 <>
                   <div className="nav-group">Geral</div>
                   <ItemMenu caminho="/inicio">Início</ItemMenu>
+                  {autorizacoesDe('notificacao')?.buscar && (
+                    <ItemMenu caminho="/comunicacao/notificacao/pesquisa">Notificações</ItemMenu>
+                  )}
+                  {(autorizacoesDe('notificacao') as { enviarManual?: boolean } | undefined)?.enviarManual && (
+                    <ItemMenu caminho="/comunicacao/notificacao/enviar">Enviar notificação</ItemMenu>
+                  )}
                   {autorizacoesDe('faq')?.buscar && (
                     <ItemMenu caminho="/comunicacao/faq/pesquisa">
                       {autorizacoesDe('faq')?.incluir ? 'FAQ' : 'Ajuda (FAQ)'}

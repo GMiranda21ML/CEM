@@ -46,6 +46,19 @@ export const rotas = [
             },
           },
           {
+            path: 'comunicacao/notificacao/pesquisa',
+            lazy: async () => {
+              const modulo = await import('./comunicacao/notificacao/Notificacoes');
+              return { Component: modulo.Notificacoes, loader: modulo.loader };
+            },
+          },
+          {
+            path: 'comunicacao/notificacao/enviar',
+            lazy: async () => ({
+              Component: (await import('./comunicacao/notificacao/EnviarNotificacao')).EnviarNotificacao,
+            }),
+          },
+          {
             path: 'monitoria/falta/pesquisa',
             lazy: async () => {
               const modulo = await import('./monitoria/falta/FaltasEReposicao');

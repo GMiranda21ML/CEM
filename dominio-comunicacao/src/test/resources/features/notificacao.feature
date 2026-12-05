@@ -13,9 +13,34 @@ Funcionalidade: Notificação e lembrete de sessão
       | COORDENADOR   |
       | PROFESSOR     |
 
-  Cenário: Aluno não pode enviar notificação manual
+  Cenário: Aluno sem monitoria não pode enviar notificação manual
     Quando um usuário com o perfil "ALUNO" tenta enviar uma notificação manual
     Então a operação é recusada
+
+  Cenário: Aluno com status de monitor pode enviar notificação manual
+    Dado que existe um usuário ativo com o perfil "ALUNO"
+    Quando um aluno com status de monitor envia uma notificação manual para o perfil "ALUNO" com o título "Aviso do monitor" e o texto "Confirmem presença"
+    Então uma notificação é criada para cada usuário ativo do perfil "ALUNO" do mesmo domínio do remetente
+
+  Esquema do Cenário: Coordenador e professor só alcançam o próprio domínio de e-mail
+    Dado que existem usuários ativos do perfil "ALUNO" nos domínios "cesar.school" e "outraescola.edu.br"
+    Quando um usuário com o perfil "<perfil>" do domínio "cesar.school" envia uma notificação manual para o perfil "ALUNO" com o título "Aviso" e o texto "Mensagem"
+    Então só o usuário do domínio "cesar.school" recebe a notificação
+
+    Exemplos:
+      | perfil      |
+      | COORDENADOR |
+      | PROFESSOR   |
+
+  Cenário: Monitor também só alcança o próprio domínio de e-mail
+    Dado que existem usuários ativos do perfil "ALUNO" nos domínios "cesar.school" e "outraescola.edu.br"
+    Quando um aluno com status de monitor do domínio "cesar.school" envia uma notificação manual para o perfil "ALUNO" com o título "Aviso" e o texto "Mensagem"
+    Então só o usuário do domínio "cesar.school" recebe a notificação
+
+  Cenário: Administrador alcança qualquer domínio de e-mail
+    Dado que existem usuários ativos do perfil "ALUNO" nos domínios "cesar.school" e "outraescola.edu.br"
+    Quando um usuário com o perfil "ADMINISTRADOR" envia uma notificação manual para o perfil "ALUNO" com o título "Aviso" e o texto "Mensagem"
+    Então os usuários dos dois domínios recebem a notificação
 
   Cenário: Notificação manual para mais de um perfil
     Dado que existe um usuário ativo com o perfil "COORDENADOR"

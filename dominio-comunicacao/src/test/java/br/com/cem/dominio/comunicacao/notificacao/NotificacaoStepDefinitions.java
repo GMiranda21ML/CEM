@@ -11,6 +11,7 @@ import br.com.cem.dominio.acesso.usuario.UsuarioSenha;
 import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
 import br.com.cem.dominio.comunicacao.notificacao.spi.IDestinatariosNotificacaoServico;
+import br.com.cem.dominio.comunicacao.notificacao.spi.IMonitorNotificacaoServico;
 import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoRepositorio;
 import br.com.cem.dominio.spi.IRelogioServico;
 
@@ -23,7 +24,9 @@ import io.cucumber.java.pt.Quando;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class NotificacaoStepDefinitions {
@@ -34,10 +37,13 @@ public final class NotificacaoStepDefinitions {
 	private final IRelogioServico relogio = mock(IRelogioServico.class);
 	private final IUsuarioRepositorio usuarios = mock(IUsuarioRepositorio.class);
 	private final IDestinatariosNotificacaoServico destinatarios = mock(IDestinatariosNotificacaoServico.class);
+	private final IMonitorNotificacaoServico monitores = mock(IMonitorNotificacaoServico.class);
 	private final NotificacaoServico servico =
-			new NotificacaoServico(seguranca, repositorio, relogio, usuarios, destinatarios);
+			new NotificacaoServico(seguranca, repositorio, relogio, usuarios, destinatarios, monitores);
 
 	private static final LocalDateTime AGORA = LocalDateTime.of(2026, 12, 5, 9, 0);
+	private static final String DOMINIO_PADRAO = "cem.edu.br";
+	private final Map<String, UsuarioIdentificador> destinatarioPorDominio = new HashMap<>();
 
 	private final List<Notificacao> criadas = new ArrayList<>();
 	private RuntimeException excecaoCapturada;
@@ -64,10 +70,25 @@ public final class NotificacaoStepDefinitions {
 
 	@Dado("que existe um usuário ativo com o perfil {string}")
 	public void que_existe_um_usuario_ativo_com_o_perfil(String papel) {
-		var destinatario = new UsuarioIdentificador(String.valueOf(proximoId++));
-		var existentes = new ArrayList<UsuarioIdentificador>();
-		when(destinatarios.listarAtivosPorPapel(Autorizacao.valueOf(papel))).thenReturn(existentes);
-		existentes.add(destinatario);
+		definirUsuariosAtivos(papel, List.of(DOMINIO_PADRAO));
+	}
+
+	@Dado("que existem usuários ativos do perfil {string} nos domínios {string} e {string}")
+	public void que_existem_usuarios_ativos_em_dois_dominios(String papel, String dominio1, String dominio2) {
+		definirUsuariosAtivos(papel, List.of(dominio1, dominio2));
+	}
+
+	private void definirUsuariosAtivos(String papel, List<String> dominios) {
+		var lista = new ArrayList<UsuarioIdentificador>();
+		for (var dominio : dominios) {
+			var destinatario = new UsuarioIdentificador(String.valueOf(proximoId++));
+			when(usuarios.buscarPorIdentificador(destinatario))
+					.thenReturn(usuarioComEmail(destinatario, "pessoa" + destinatario + "@" + dominio,
+							Autorizacao.valueOf(papel)));
+			lista.add(destinatario);
+			destinatarioPorDominio.put(dominio, destinatario);
+		}
+		when(destinatarios.listarAtivosPorPapel(Autorizacao.valueOf(papel))).thenReturn(lista);
 	}
 
 	@Quando("um usuário com o perfil {string} envia uma notificação manual para o perfil {string} com o título {string} e o texto {string}")
@@ -90,6 +111,49 @@ public final class NotificacaoStepDefinitions {
 	public void tentar_enviar_sem_permissao(String perfilRemetente) {
 		autorizarComo(perfilRemetente);
 		capturar(() -> servico.enviarManual(List.of(Autorizacao.ALUNO), "Título", "Texto"));
+	}
+
+	@Quando("um aluno com status de monitor envia uma notificação manual para o perfil {string} com o título {string} e o texto {string}")
+	public void enviar_como_monitor(String perfilAlvo, String titulo, String texto) {
+		autorizarComoMonitor(DOMINIO_PADRAO);
+		servico.enviarManual(List.of(Autorizacao.valueOf(perfilAlvo)), titulo, texto);
+	}
+
+	@Então("uma notificação é criada para cada usuário ativo do perfil {string} do mesmo domínio do remetente")
+	public void verificar_criada_mesmo_dominio_do_remetente(String papel) {
+		verificar_criada_para_perfil(papel);
+	}
+
+	@Quando("um usuário com o perfil {string} do domínio {string} envia uma notificação manual para o perfil {string} com o título {string} e o texto {string}")
+	public void enviar_de_um_dominio(String perfilRemetente, String dominioRemetente, String perfilAlvo, String titulo,
+			String texto) {
+		autorizarComoNoDominio(perfilRemetente, dominioRemetente);
+		servico.enviarManual(List.of(Autorizacao.valueOf(perfilAlvo)), titulo, texto);
+	}
+
+	@Quando("um aluno com status de monitor do domínio {string} envia uma notificação manual para o perfil {string} com o título {string} e o texto {string}")
+	public void enviar_como_monitor_de_um_dominio(String dominioRemetente, String perfilAlvo, String titulo,
+			String texto) {
+		autorizarComoMonitor(dominioRemetente);
+		servico.enviarManual(List.of(Autorizacao.valueOf(perfilAlvo)), titulo, texto);
+	}
+
+	@Então("só o usuário do domínio {string} recebe a notificação")
+	public void verificar_so_dominio_recebe(String dominio) {
+		assertEquals(1, criadas.size());
+		assertEquals(destinatarioPorDominio.get(dominio), criadas.get(0).getDestinatario());
+	}
+
+	@Então("os usuários dos dois domínios recebem a notificação")
+	public void verificar_dois_dominios_recebem() {
+		assertEquals(destinatarioPorDominio.size(), criadas.size());
+		var recebidos = new ArrayList<UsuarioIdentificador>();
+		for (var notificacao : criadas) {
+			recebidos.add(notificacao.getDestinatario());
+		}
+		for (var destinatario : destinatarioPorDominio.values()) {
+			assertTrue(recebidos.contains(destinatario));
+		}
 	}
 
 	@Quando("um usuário com o perfil {string} envia uma notificação manual para os perfis {string} e {string} com o título {string} e o texto {string}")
@@ -310,19 +374,38 @@ public final class NotificacaoStepDefinitions {
 	}
 
 	private void autorizarComo(String papel) {
+		autorizarComoNoDominio(papel, DOMINIO_PADRAO);
+	}
+
+	private void autorizarComoNoDominio(String papel, String dominio) {
 		when(seguranca.possuiAutorizacao(anyString())).thenReturn(false);
 		when(seguranca.possuiAutorizacao(papel)).thenReturn(true);
+		var remetente = new UsuarioIdentificador(String.valueOf(proximoId++));
+		autenticarComo(remetente, "remetente" + remetente + "@" + dominio, Autorizacao.valueOf(papel));
+	}
+
+	private void autorizarComoMonitor(String dominio) {
+		when(seguranca.possuiAutorizacao(anyString())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.ALUNO.name())).thenReturn(true);
+		var remetente = new UsuarioIdentificador(String.valueOf(proximoId++));
+		autenticarComo(remetente, "monitor" + remetente + "@" + dominio, Autorizacao.ALUNO);
+		when(monitores.eMonitor(remetente)).thenReturn(true);
 	}
 
 	private void autenticarComo(UsuarioIdentificador identificador, String email) {
-		when(seguranca.getUsuario()).thenReturn(email);
-		when(usuarios.buscarPorEmail(any())).thenReturn(usuarioComEmail(identificador, email));
-		when(usuarios.buscarPorIdentificador(identificador)).thenReturn(usuarioComEmail(identificador, email));
+		autenticarComo(identificador, email, Autorizacao.PROFESSOR);
 	}
 
-	private Usuario usuarioComEmail(UsuarioIdentificador identificador, String email) {
+	private void autenticarComo(UsuarioIdentificador identificador, String email, Autorizacao papel) {
+		when(seguranca.getUsuario()).thenReturn(email);
+		var usuario = usuarioComEmail(identificador, email, papel);
+		when(usuarios.buscarPorEmail(any())).thenReturn(usuario);
+		when(usuarios.buscarPorIdentificador(identificador)).thenReturn(usuario);
+	}
+
+	private Usuario usuarioComEmail(UsuarioIdentificador identificador, String email, Autorizacao papel) {
 		return new Usuario(Optional.of(identificador), "Usuário de teste", new UsuarioEmail(email),
-				new UsuarioSenha("Cem@2026!"), Autorizacao.PROFESSOR, null, null, UsuarioSituacao.ATIVO);
+				new UsuarioSenha("Cem@2026!"), papel, null, null, UsuarioSituacao.ATIVO);
 	}
 
 	private void capturar(Runnable acao) {
