@@ -40,6 +40,7 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 	private final br.com.cem.dominio.monitoria.acompanhamento.AcompanhamentoAutorizacoes
 			acompanhamento;
 	private final br.com.cem.dominio.monitoria.feedback.FeedbackAutorizacoes feedback;
+	private final br.com.cem.dominio.comunicacao.notificacao.NotificacaoAutorizacoes notificacao;
 
 	public AutenticacaoRecurso(
 			String usuarioAutenticado,
@@ -63,7 +64,8 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 			br.com.cem.dominio.monitoria.selecao.SelecaoAutorizacoes selecao,
 			br.com.cem.dominio.monitoria.candidatura.CandidaturaAutorizacoes candidatura,
 			br.com.cem.dominio.monitoria.acompanhamento.AcompanhamentoAutorizacoes acompanhamento,
-			br.com.cem.dominio.monitoria.feedback.FeedbackAutorizacoes feedback) {
+			br.com.cem.dominio.monitoria.feedback.FeedbackAutorizacoes feedback,
+			br.com.cem.dominio.comunicacao.notificacao.NotificacaoAutorizacoes notificacao) {
 		super(usuarioAutenticado);
 
 		this.autorizacoes = Objects.requireNonNull(autorizacoes);
@@ -86,6 +88,7 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 		this.candidatura = Objects.requireNonNull(candidatura);
 		this.acompanhamento = Objects.requireNonNull(acompanhamento);
 		this.feedback = Objects.requireNonNull(feedback);
+		this.notificacao = Objects.requireNonNull(notificacao);
 	}
 
 	public AgregadoAutorizacoes<br.com.cem.dominio.comunicacao.faq.Faq> getFaq() {
@@ -164,5 +167,9 @@ public class AutenticacaoRecurso extends AutenticacaoRecursoAbstrato {
 
 	public CertificadoAutorizacoes getCertificado() {
 		return certificado;
+	}
+
+	public br.com.cem.dominio.comunicacao.notificacao.NotificacaoAutorizacoes getNotificacao() {
+		return notificacao;
 	}
 }
