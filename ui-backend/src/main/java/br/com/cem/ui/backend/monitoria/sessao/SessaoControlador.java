@@ -1,23 +1,27 @@
 package br.com.cem.ui.backend.monitoria.sessao;
 
+import java.util.Objects;
+import java.util.Optional;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import br.com.cem.aplicacao.monitoria.sessao.ContextoAgenda;
 import br.com.cem.aplicacao.monitoria.sessao.SessaoAplicacaoServico;
 import br.com.cem.aplicacao.monitoria.sessao.SessaoConsulta;
 import br.com.cem.aplicacao.monitoria.sessao.SessaoProjecao;
-import br.com.cem.dominio.monitoria.sessao.Sessao;
+import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.monitoria.sessao.RespostaSessao;
+import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.dominio.monitoria.sessao.SessaoAutorizacoes;
 import br.com.cem.dominio.monitoria.sessao.SessaoIdentificador;
 import br.com.cem.dominio.monitoria.sessao.SessaoServico;
-import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
-
 import dev.sauloaraujo.d5.framework.ui.AgregadoControladorAbstrato;
 import dev.sauloaraujo.d5.framework.ui.Backend;
-
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Objects;
-import java.util.Optional;
 
 @RestController
 @RequestMapping(Backend.PREFIXO + "monitoria/sessao")
@@ -68,6 +72,14 @@ public class SessaoControlador
 			@RequestBody AlunoSessaoRequisicao requisicao) {
 		return servico.remarcarParaSugestao(
 				identificador, new UsuarioIdentificador(requisicao.aluno()));
+	}
+
+	@PostMapping("{identificador}/remarcar")
+	public Sessao remarcar(
+			@PathVariable SessaoIdentificador identificador,
+			@RequestBody RemarcarSessaoRequisicao requisicao) {
+		Objects.requireNonNull(requisicao);
+		return servico.remarcar(identificador, requisicao.inicio(), requisicao.fim());
 	}
 
 	@PostMapping("{identificador}/cancelar")

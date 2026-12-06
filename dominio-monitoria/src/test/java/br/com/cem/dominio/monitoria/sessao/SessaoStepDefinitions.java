@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import br.com.cem.dominio.acesso.disciplina.spi.IDisciplinaRepositorio;
+import br.com.cem.dominio.monitoria.candidatura.spi.ICandidaturaRepositorio;
+
 public final class SessaoStepDefinitions {
 	private static final UsuarioIdentificador MONITOR = new UsuarioIdentificador("1");
 	private static final UsuarioIdentificador ALUNO = new UsuarioIdentificador("2");
@@ -40,8 +43,11 @@ public final class SessaoStepDefinitions {
 	private final IEnviadorEmailServico email = mock(IEnviadorEmailServico.class);
 	private final IRelogioServico relogio = mock(IRelogioServico.class);
 	private final INotificacaoSessaoServico notificacaoServico = mock(INotificacaoSessaoServico.class);
+	private final IDisciplinaRepositorio disciplinas = mock(IDisciplinaRepositorio.class);
+	private final ICandidaturaRepositorio candidaturas = mock(ICandidaturaRepositorio.class);
 	private final SessaoServico servico =
-			new SessaoServico(seguranca, repositorio, usuarios, campi, email, relogio, notificacaoServico);
+			new SessaoServico(seguranca, repositorio, usuarios, campi, email, relogio, notificacaoServico,
+					disciplinas, candidaturas);
 	private final SessaoIdentificador identificador = new SessaoIdentificador("1");
 	private Sessao sessao;
 	private RuntimeException excecaoCapturada;
@@ -65,6 +71,10 @@ public final class SessaoStepDefinitions {
 		when(repositorio.existePorIdentificador(any())).thenReturn(true);
 		when(repositorio.buscarPorIdentificador(any())).thenAnswer(chamada -> sessao);
 		doAnswer(chamada -> { sessao = chamada.getArgument(0); return null; }).when(repositorio).alterar(any());
+		var disciplina = mock(br.com.cem.dominio.acesso.disciplina.Disciplina.class);
+		when(disciplina.getIdentificador()).thenReturn(java.util.Optional.of(new br.com.cem.dominio.acesso.disciplina.DisciplinaIdentificador("1")));
+		when(disciplinas.buscarPorNomeOuCodigo(any())).thenReturn(disciplina);
+		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(true);
 	}
 
 	private Usuario usuario(UsuarioIdentificador id) {
@@ -141,4 +151,13 @@ public final class SessaoStepDefinitions {
 	@Quando("o monitor remarca a sessão para um horário conflitante")
 	public void remarcarConflito() { sessao = sessao.responder(new RespostaSessao(ALUNO, SituacaoRespostaSessao.NAO_VAI_PARTICIPAR, Optional.empty(), Optional.of(AGORA.plusDays(2))), AGORA); usuarioAtual = MONITOR; when(repositorio.conflita(eq(MONITOR), eq(ALUNO), any(), any(), any())).thenReturn(true); try { servico.remarcarParaSugestao(identificador, ALUNO); } catch (RuntimeException e) { excecaoCapturada = e; } }
 	@Então("a remarcação é recusada") public void remarcacaoRecusada() { assertNotNull(excecaoCapturada); }
+	@Quando("um aluno sem candidatura aprovada tenta registrar uma sessão")
+	public void alunoSemAprovacao() {
+		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(false);
+		try {
+			registrarSessao();
+		} catch (RuntimeException excecao) {
+			excecaoCapturada = excecao;
+		}
+	}
 }

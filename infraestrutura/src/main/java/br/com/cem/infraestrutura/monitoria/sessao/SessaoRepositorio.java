@@ -9,6 +9,7 @@ import br.com.cem.dominio.monitoria.sessao.RespostaSessao;
 import br.com.cem.dominio.monitoria.sessao.spi.ISessaoRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 
 import dev.sauloaraujo.d5.framework.dominio.AgregadoInexistenteExcecao;
 import dev.sauloaraujo.d5.framework.infraestrutura.AgregadoRepositorioAbstrato;
@@ -24,6 +25,7 @@ public class SessaoRepositorio
 	private final ISessaoRepositorioJpa repositorioJpa;
 	private final IUsuarioRepositorioJpa usuarioRepositorioJpa;
 	private final ICampusRepositorioJpa campusRepositorioJpa;
+	private final IDisciplinaRepositorioJpa disciplinaRepositorioJpa;
 
 	@Override
 	public boolean existePorMonitor(UsuarioIdentificador monitor) {
@@ -51,19 +53,24 @@ public class SessaoRepositorio
 	public SessaoRepositorio(
 			ISessaoRepositorioJpa repositorioJpa,
 			IUsuarioRepositorioJpa usuarioRepositorioJpa,
-			ICampusRepositorioJpa campusRepositorioJpa) {
+			ICampusRepositorioJpa campusRepositorioJpa,
+			IDisciplinaRepositorioJpa disciplinaRepositorioJpa) {
 		super(repositorioJpa, SessaoServico.IDENTIFICADOR_INEXISTENTE_MODELO);
 		this.repositorioJpa = Objects.requireNonNull(repositorioJpa);
 		this.usuarioRepositorioJpa = Objects.requireNonNull(usuarioRepositorioJpa);
 		this.campusRepositorioJpa = Objects.requireNonNull(campusRepositorioJpa);
+		this.disciplinaRepositorioJpa = Objects.requireNonNull(disciplinaRepositorioJpa);
 	}
 
 	@Override
 	protected SessaoJpa paraJpa(Sessao a) {
 		Objects.requireNonNull(a);
+		var disciplina = disciplinaRepositorioJpa
+				.findByNomeIgnoreCaseOrCodigoIgnoreCase(a.getDisciplina(), a.getDisciplina())
+				.orElseThrow(() -> new AgregadoInexistenteExcecao("Disciplina inexistente: " + a.getDisciplina()));
 		return new SessaoJpa(
 				a.getIdentificador().map(this::paraIdentificadorJpa).orElse(null),
-				a.getDisciplina(),
+				disciplina,
 				usuarioRepositorioJpa.getReferenceById(Long.valueOf(a.getProfessor().toString())),
 				usuarioRepositorioJpa.getReferenceById(Long.valueOf(a.getMonitor().toString())),
 				campusRepositorioJpa.getReferenceById(Long.valueOf(a.getCampus().toString())),
@@ -97,7 +104,7 @@ public class SessaoRepositorio
 				Optional.of(
 						new SessaoIdentificador(
 								Objects.requireNonNull(a.getIdentificador()).toString())),
-				a.getDisciplina(),
+				a.getDisciplina().getNome(),
 				new UsuarioIdentificador(
 						Objects.requireNonNull(a.getProfessor().getIdentificador()).toString()),
 				new UsuarioIdentificador(
@@ -114,7 +121,7 @@ public class SessaoRepositorio
 						.toList(),
 				a.getRespostas().stream()
 						.map(
-							r ->
+						 r ->
 								new RespostaSessao(
 										new UsuarioIdentificador(
 												Objects.requireNonNull(r.getAluno().getIdentificador())

@@ -2,14 +2,19 @@ package br.com.cem.dominio.monitoria.disponibilidade;
 
 import br.com.cem.dominio.Autorizacao;
 import br.com.cem.dominio.acesso.campus.spi.ICampusRepositorio;
+import br.com.cem.dominio.acesso.disciplina.spi.IDisciplinaRepositorio;
 import br.com.cem.dominio.acesso.usuario.UsuarioEmail;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
+import br.com.cem.dominio.monitoria.candidatura.spi.ICandidaturaRepositorio;
 import br.com.cem.dominio.monitoria.disponibilidade.spi.IDisponibilidadeRepositorio;
+import br.com.cem.dominio.monitoria.selecao.Selecao;
+import br.com.cem.dominio.spi.IRelogioServico;
 
 import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoAutorizacoes;
 import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
 
 import org.apache.commons.lang3.Validate;
 
@@ -30,20 +35,25 @@ public final class DisponibilidadeServico
 	private final IDisponibilidadeRepositorio repositorio;
 	private final IUsuarioRepositorio usuarioRepositorio;
 	private final ICampusRepositorio campusRepositorio;
+	private final IDisciplinaRepositorio disciplinaRepositorio;
+	private final ICandidaturaRepositorio candidaturaRepositorio;
+	private final IRelogioServico relogio;
 
 	public DisponibilidadeServico(
 			ISegurancaServico seguranca,
 			IDisponibilidadeRepositorio repositorio,
 			IUsuarioRepositorio usuarioRepositorio,
-			ICampusRepositorio campusRepositorio) {
-		super(
-				seguranca,
-				repositorio,
-				IDENTIFICADOR_EXISTENTE_MODELO,
-				IDENTIFICADOR_INEXISTENTE_MODELO);
+			ICampusRepositorio campusRepositorio,
+			IDisciplinaRepositorio disciplinaRepositorio,
+			ICandidaturaRepositorio candidaturaRepositorio,
+			IRelogioServico relogio) {
+		super(seguranca, repositorio, IDENTIFICADOR_EXISTENTE_MODELO, IDENTIFICADOR_INEXISTENTE_MODELO);
 		this.repositorio = Objects.requireNonNull(repositorio);
 		this.usuarioRepositorio = Objects.requireNonNull(usuarioRepositorio);
 		this.campusRepositorio = Objects.requireNonNull(campusRepositorio);
+		this.disciplinaRepositorio = Objects.requireNonNull(disciplinaRepositorio);
+		this.candidaturaRepositorio = Objects.requireNonNull(candidaturaRepositorio);
+		this.relogio = Objects.requireNonNull(relogio);
 	}
 
 	@Override
@@ -111,7 +121,7 @@ public final class DisponibilidadeServico
 			Validate.isTrue(
 					existente.getDiaSemana() != a.getDiaSemana()
 							|| !a.getInicio().isBefore(existente.getFim())
-								&& !a.getFim().isAfter(existente.getInicio()),
+							|| !a.getFim().isAfter(existente.getInicio()),
 					"Disponibilidades semanais não podem se sobrepor");
 			minutosExistentes +=
 					Duration.between(existente.getInicio(), existente.getFim()).toMinutes();
@@ -120,5 +130,12 @@ public final class DisponibilidadeServico
 		Validate.isTrue(
 				minutosExistentes + minutosNovos <= Duration.ofHours(20).toMinutes(),
 				"A disponibilidade não pode ultrapassar 20 horas semanais");
+		var disciplina = disciplinaRepositorio.buscarPorNomeOuCodigo(a.getDisciplina());
+		if (!candidaturaRepositorio.ehMonitorAtivo(
+				a.getMonitor(),
+				disciplina.getIdentificador().orElseThrow(),
+				Selecao.semestreAtual(relogio.agora().toLocalDate()))) {
+			throw new NaoAutorizadoExcecao("Somente monitor aprovado na disciplina pode cadastrar disponibilidade");
+		}
 	}
 }

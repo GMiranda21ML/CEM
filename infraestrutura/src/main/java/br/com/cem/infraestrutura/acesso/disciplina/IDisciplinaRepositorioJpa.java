@@ -8,7 +8,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+
 import java.util.List;
+import java.util.Optional;
 
 public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, Long> {
 	@Query("select count(d) > 0 from DisciplinaJpa d where lower(d.codigo) = lower(:codigo) and d.instituicao = :instituicao and (:ignorado is null or d.identificador <> :ignorado)")
@@ -66,4 +68,6 @@ public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, 
 		order by lower(u.nome)
 		""")
 	List<ProfessorProjecao> buscarProfessores(Long curso, String instituicao);
+
+	Optional<DisciplinaJpa> findByNomeIgnoreCaseOrCodigoIgnoreCase(String nome, String codigo);
 }

@@ -1,15 +1,14 @@
 package br.com.cem.dominio.monitoria.disponibilidade;
 
-import br.com.cem.dominio.acesso.campus.CampusIdentificador;
-import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
-
-import dev.sauloaraujo.d5.framework.dominio.IAgregado;
-
-import org.apache.commons.lang3.Validate;
-
 import java.time.LocalTime;
 import java.util.Objects;
 import java.util.Optional;
+
+import org.apache.commons.lang3.Validate;
+
+import br.com.cem.dominio.acesso.campus.CampusIdentificador;
+import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
+import dev.sauloaraujo.d5.framework.dominio.IAgregado;
 
 public final class Disponibilidade implements IAgregado<DisponibilidadeIdentificador> {
 	private final Optional<DisponibilidadeIdentificador> identificador;

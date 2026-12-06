@@ -23,6 +23,11 @@ Funcionalidade: Agenda e registro de sessões
     Quando o monitor registra uma nova sessão
     Então a sessão é cadastrada com participantes sem resposta
 
+  @F008 @RN001
+  Cenário: Aluno sem candidatura aprovada não registra sessão
+    Quando um aluno sem candidatura aprovada tenta registrar uma sessão
+    Então o cadastro da sessão é recusado
+
   @F008 @RN004
   Cenário: Aluno incluído recebe convite sem resposta
     Quando o monitor inclui um aluno elegível na sessão

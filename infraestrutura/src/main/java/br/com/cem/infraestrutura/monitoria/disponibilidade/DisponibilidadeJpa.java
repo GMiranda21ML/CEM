@@ -1,11 +1,14 @@
 package br.com.cem.infraestrutura.monitoria.disponibilidade;
 
+import java.time.LocalTime;
+
+import org.jspecify.annotations.Nullable;
+
 import br.com.cem.dominio.monitoria.disponibilidade.Disponibilidade;
 import br.com.cem.infraestrutura.acesso.campus.CampusJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.DisciplinaJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioJpa;
-
 import dev.sauloaraujo.d5.framework.infraestrutura.IAgregadoJpa;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -18,10 +21,6 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import org.jspecify.annotations.Nullable;
-
-import java.time.LocalTime;
-
 @Entity
 @Table(name = "DSP_DISPONIBILIDADE")
 public class DisponibilidadeJpa implements IAgregadoJpa<Disponibilidade> {
@@ -30,10 +29,10 @@ public class DisponibilidadeJpa implements IAgregadoJpa<Disponibilidade> {
 	@Column(name = "DSP_ID", updatable = false)
 	private @Nullable Long identificador;
 
-	@Column(name = "DSP_DISCIPLINA")
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "DSC_ID", nullable = false)
 	@NotNull
-	@Size(max = Disponibilidade.DISCIPLINA_TAMANHO)
-	private String disciplina;
+	private DisciplinaJpa disciplina;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "DSP_MONITOR_ID")
@@ -60,7 +59,7 @@ public class DisponibilidadeJpa implements IAgregadoJpa<Disponibilidade> {
 
 	public DisponibilidadeJpa(
 			@Nullable Long identificador,
-			String disciplina,
+			DisciplinaJpa disciplina,
 			UsuarioJpa monitor,
 			CampusJpa campus,
 			int diaSemana,
@@ -79,7 +78,7 @@ public class DisponibilidadeJpa implements IAgregadoJpa<Disponibilidade> {
 		return identificador;
 	}
 
-	public String getDisciplina() {
+	public DisciplinaJpa getDisciplina() {
 		return disciplina;
 	}
 

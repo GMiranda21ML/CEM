@@ -17,4 +17,6 @@ public interface IDisciplinaRepositorio extends IAgregadoRepositorio<DisciplinaI
 			Optional<DisciplinaIdentificador> identificadorIgnorado);
 
 	boolean possuiVinculosMonitoria(DisciplinaIdentificador identificador);
+
+	Disciplina buscarPorNomeOuCodigo(String nomeOuCodigo);
 }

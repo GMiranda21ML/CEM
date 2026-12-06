@@ -2,18 +2,22 @@ package br.com.cem.dominio.monitoria.sessao;
 
 import br.com.cem.dominio.Autorizacao;
 import br.com.cem.dominio.acesso.campus.spi.ICampusRepositorio;
+import br.com.cem.dominio.acesso.disciplina.spi.IDisciplinaRepositorio;
 import br.com.cem.dominio.acesso.usuario.Usuario;
 import br.com.cem.dominio.acesso.usuario.UsuarioEmail;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
 import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoSessaoServico;
+import br.com.cem.dominio.monitoria.candidatura.spi.ICandidaturaRepositorio;
+import br.com.cem.dominio.monitoria.selecao.Selecao;
 import br.com.cem.dominio.monitoria.sessao.spi.ISessaoRepositorio;
 import br.com.cem.dominio.spi.IEnviadorEmailServico;
 import br.com.cem.dominio.spi.IRelogioServico;
 
 import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
+import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
 
 import org.apache.commons.lang3.Validate;
 
@@ -34,6 +38,8 @@ public final class SessaoServico
 	private final IEnviadorEmailServico enviadorEmail;
 	private final IRelogioServico relogio;
 	private final INotificacaoSessaoServico notificacaoServico;
+	private final IDisciplinaRepositorio disciplinaRepositorio;
+	private final ICandidaturaRepositorio candidaturaRepositorio;
 
 	public SessaoServico(
 			ISegurancaServico seguranca,
@@ -42,7 +48,9 @@ public final class SessaoServico
 			ICampusRepositorio campusRepositorio,
 			IEnviadorEmailServico enviadorEmail,
 			IRelogioServico relogio,
-			INotificacaoSessaoServico notificacaoServico) {
+			INotificacaoSessaoServico notificacaoServico,
+			IDisciplinaRepositorio disciplinaRepositorio,
+			ICandidaturaRepositorio candidaturaRepositorio) {
 		super(
 				seguranca,
 				repositorio,
@@ -54,6 +62,8 @@ public final class SessaoServico
 		this.enviadorEmail = Objects.requireNonNull(enviadorEmail);
 		this.relogio = Objects.requireNonNull(relogio);
 		this.notificacaoServico = Objects.requireNonNull(notificacaoServico);
+		this.disciplinaRepositorio = Objects.requireNonNull(disciplinaRepositorio);
+		this.candidaturaRepositorio = Objects.requireNonNull(candidaturaRepositorio);
 	}
 
 	@Override
@@ -135,6 +145,13 @@ public final class SessaoServico
 					!repositorio.conflita(
 							sessao.getMonitor(), alunoId, sessao.getInicio(), sessao.getFim(), ignorada),
 					"Conflito na agenda");
+		}
+		var disciplina = disciplinaRepositorio.buscarPorNomeOuCodigo(sessao.getDisciplina());
+		if (!candidaturaRepositorio.ehMonitorAtivo(
+				sessao.getMonitor(),
+				disciplina.getIdentificador().orElseThrow(),
+				Selecao.semestreAtual(relogio.agora().toLocalDate()))) {
+			throw new NaoAutorizadoExcecao("Somente monitor aprovado na disciplina pode registrar sessão");
 		}
 	}
 

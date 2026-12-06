@@ -7,6 +7,7 @@ import { useAcao } from '../../comunicacao/api';
 import {
   consultaContexto,
   consultaDisponibilidades,
+  consultaDisciplinasProfessor,
   consultaFaltas,
   consultaSessoes,
   type Disponibilidade,
@@ -17,6 +18,7 @@ export async function loader() {
     clienteConsultas.ensureQueryData(consultaContexto),
     clienteConsultas.ensureQueryData(consultaSessoes()),
     clienteConsultas.ensureQueryData(consultaDisponibilidades()),
+    clienteConsultas.ensureQueryData(consultaDisciplinasProfessor),
     clienteConsultas.ensureQueryData(consultaFaltas()),
   ]);
   return null;
@@ -24,7 +26,9 @@ export async function loader() {
 export function AgendaDeReposicao() {
   const { autorizacoesDe, autorizacoes } = useAutenticacao();
   const coordenador = autorizacoes.includes('COORDENADOR');
+  const autorizacoesSessao = autorizacoesDe('sessao') as AutorizacoesSessao | undefined;
   const { data: contexto } = useSuspenseQuery(consultaContexto);
+  const { data: disciplinas } = useSuspenseQuery(consultaDisciplinasProfessor);
   const { data: sessoes } = useSuspenseQuery(consultaSessoes());
   const { data: disponibilidades } = useSuspenseQuery(consultaDisponibilidades());
   const { data: faltas } = useSuspenseQuery(consultaFaltas());
@@ -89,7 +93,7 @@ export function AgendaDeReposicao() {
         </div>
       </div>
       <div className="content-grid">
-        {(coordenador || autorizacoes.includes('ALUNO')) && (
+        {(coordenador || autorizacoesSessao?.registrar) && (
           <section className="panel">
             <h2>Cadastrar sessão</h2>
             <form
@@ -108,12 +112,18 @@ export function AgendaDeReposicao() {
             >
               <div className="field full">
                 <label htmlFor="sessao-disciplina">Disciplina *</label>
-                <input
+                <select
                   id="sessao-disciplina"
                   required
-                  maxLength={150}
                   {...formSessao.register('disciplina', { required: true })}
-                />
+                >
+                  <option value="">Selecione uma disciplina</option>
+                  {disciplinas.map((disciplina) => (
+                    <option key={disciplina.identificador} value={disciplina.identificador}>
+                      {disciplina.codigo} — {disciplina.nome}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="field">
                 <label htmlFor="sessao-professor">Professor *</label>
@@ -231,12 +241,18 @@ export function AgendaDeReposicao() {
             >
               <div className="field full">
                 <label htmlFor="disp-disciplina">Disciplina *</label>
-                <input
+                <select
                   id="disp-disciplina"
                   required
-                  maxLength={150}
                   {...formDisponibilidade.register('disciplina', { required: true })}
-                />
+                >
+                  <option value="">Selecione uma disciplina</option>
+                  {disciplinas.map((disciplina) => (
+                    <option key={disciplina.identificador} value={disciplina.identificador}>
+                      {disciplina.codigo} — {disciplina.nome}
+                    </option>
+                  ))}
+                </select>
               </div>
               {coordenador && (
                 <div className="field">
@@ -396,4 +412,8 @@ export function AgendaDeReposicao() {
       </section>
     </>
   );
+}
+
+interface AutorizacoesSessao {
+  registrar?: boolean;
 }

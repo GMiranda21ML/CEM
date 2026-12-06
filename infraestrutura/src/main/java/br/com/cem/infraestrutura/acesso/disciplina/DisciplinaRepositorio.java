@@ -79,6 +79,14 @@ public class DisciplinaRepositorio extends AgregadoRepositorioAbstrato<Disciplin
 				|| repositorioJpa.possuiVinculosEmDisponibilidades(idJpa)).orElse(false);
 	}
 
+	@Override
+	public Disciplina buscarPorNomeOuCodigo(String nomeOuCodigo) {
+		Objects.requireNonNull(nomeOuCodigo);
+		var jpa = repositorioJpa.findByNomeIgnoreCaseOrCodigoIgnoreCase(nomeOuCodigo, nomeOuCodigo)
+				.orElseThrow(() -> new java.util.NoSuchElementException("Disciplina não encontrada: " + nomeOuCodigo));
+		return paraAgregado(jpa);
+	}
+
 	private static Optional<Long> parseLong(String valor) {
 		try { return Optional.of(Long.valueOf(valor)); }
 		catch (NumberFormatException excecao) { return Optional.empty(); }

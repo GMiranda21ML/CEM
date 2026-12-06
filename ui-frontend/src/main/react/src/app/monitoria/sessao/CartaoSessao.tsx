@@ -16,6 +16,7 @@ export function CartaoSessao({
   const { data: detalhe } = useQuery(consultaSessao(sessao.identificador));
   const formulario = useForm<{ observacao: string }>({ defaultValues: { observacao: '' } });
   const respostaForm = useForm<{ motivo: string; inicioSugerido: string }>({ defaultValues: { motivo: '', inicioSugerido: '' } });
+  const remarcacaoForm = useForm<{ inicio: string; fim: string }>({ defaultValues: { inicio: '', fim: '' } });
   const conviteForm = useForm<{ aluno: string }>({ defaultValues: { aluno: '' } });
   const [aberto, definirAberto] = useState(false);
   const [editando, definirEditando] = useState(false);
@@ -187,6 +188,37 @@ export function CartaoSessao({
       )}
       {(aluno || monitor) && encerrada && !ausencia && !faltaPropria && (
         <AvaliacoesDaSessao sessao={sessao.identificador} />
+      )}
+      {monitor && !sessao.cancelada && !encerrada && (
+        <form
+          className="form-grid"
+          onSubmit={remarcacaoForm.handleSubmit((dados) =>
+            acao.mutate({
+              caminho: `monitoria/sessao/${sessao.identificador}/remarcar`,
+              corpo: dados,
+            })
+          )}
+        >
+          <div className="field">
+            <label htmlFor={`remarcar-inicio-${sessao.identificador}`}>Novo início</label>
+            <input
+              id={`remarcar-inicio-${sessao.identificador}`}
+              type="datetime-local"
+              required
+              {...remarcacaoForm.register('inicio', { required: true })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor={`remarcar-fim-${sessao.identificador}`}>Novo fim</label>
+            <input
+              id={`remarcar-fim-${sessao.identificador}`}
+              type="datetime-local"
+              required
+              {...remarcacaoForm.register('fim', { required: true })}
+            />
+          </div>
+          <button className="button button-small" disabled={acao.isPending}>Remarcar sessão</button>
+        </form>
       )}
     </article>
   );

@@ -1,12 +1,14 @@
 package br.com.cem.infraestrutura.monitoria.disponibilidade;
 
 import br.com.cem.dominio.acesso.campus.CampusIdentificador;
+import br.com.cem.dominio.acesso.disciplina.DisciplinaIdentificador;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.monitoria.disponibilidade.Disponibilidade;
 import br.com.cem.dominio.monitoria.disponibilidade.DisponibilidadeIdentificador;
 import br.com.cem.dominio.monitoria.disponibilidade.DisponibilidadeServico;
 import br.com.cem.dominio.monitoria.disponibilidade.spi.IDisponibilidadeRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 
 import dev.sauloaraujo.d5.framework.dominio.AgregadoInexistenteExcecao;
@@ -23,15 +25,18 @@ public class DisponibilidadeRepositorio
 	private final IDisponibilidadeRepositorioJpa repositorioJpa;
 	private final IUsuarioRepositorioJpa usuarioRepositorioJpa;
 	private final ICampusRepositorioJpa campusRepositorioJpa;
+	private final IDisciplinaRepositorioJpa disciplinaRepositorioJpa;
 
 	public DisponibilidadeRepositorio(
 			IDisponibilidadeRepositorioJpa repositorioJpa,
 			IUsuarioRepositorioJpa usuarioRepositorioJpa,
-			ICampusRepositorioJpa campusRepositorioJpa) {
+			ICampusRepositorioJpa campusRepositorioJpa,
+			IDisciplinaRepositorioJpa disciplinaRepositorioJpa) {
 		super(repositorioJpa, DisponibilidadeServico.IDENTIFICADOR_INEXISTENTE_MODELO);
 		this.repositorioJpa = Objects.requireNonNull(repositorioJpa);
 		this.usuarioRepositorioJpa = Objects.requireNonNull(usuarioRepositorioJpa);
 		this.campusRepositorioJpa = Objects.requireNonNull(campusRepositorioJpa);
+		this.disciplinaRepositorioJpa = Objects.requireNonNull(disciplinaRepositorioJpa);
 	}
 
 	@Override

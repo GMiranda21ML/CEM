@@ -10,6 +10,9 @@ import br.com.cem.dominio.acesso.campus.spi.ICampusRepositorio;
 import br.com.cem.dominio.acesso.usuario.*;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
 import br.com.cem.dominio.monitoria.disponibilidade.spi.IDisponibilidadeRepositorio;
+import br.com.cem.dominio.acesso.disciplina.spi.IDisciplinaRepositorio;
+import br.com.cem.dominio.monitoria.candidatura.spi.ICandidaturaRepositorio;
+import br.com.cem.dominio.spi.IRelogioServico;
 
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
@@ -28,10 +31,21 @@ public final class DisponibilidadeStepDefinitions {
 	private final IUsuarioRepositorio usuarios = mock(IUsuarioRepositorio.class);
 	private final ICampusRepositorio campi = mock(ICampusRepositorio.class);
 	private final Campus campus = mock(Campus.class);
+	private final IDisciplinaRepositorio disciplinas = mock(IDisciplinaRepositorio.class);
+	private final ICandidaturaRepositorio candidaturas = mock(ICandidaturaRepositorio.class);
+	private final IRelogioServico relogio = mock(IRelogioServico.class);
 	private final DisponibilidadeServico servico =
-			new DisponibilidadeServico(seguranca, repositorio, usuarios, campi);
+			new DisponibilidadeServico(seguranca, repositorio, usuarios, campi, disciplinas, candidaturas, relogio);
 	private Disponibilidade disponibilidade;
 	private RuntimeException excecaoCapturada;
+
+	public DisponibilidadeStepDefinitions() {
+		var disciplina = mock(br.com.cem.dominio.acesso.disciplina.Disciplina.class);
+		when(disciplina.getIdentificador()).thenReturn(java.util.Optional.of(new br.com.cem.dominio.acesso.disciplina.DisciplinaIdentificador("1")));
+		when(disciplinas.buscarPorNomeOuCodigo(any())).thenReturn(disciplina);
+		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(true);
+		when(relogio.agora()).thenReturn(java.time.LocalDateTime.of(2026, 11, 13, 9, 0));
+	}
 
 	@Dado("um aluno e a disponibilidade de outro monitor")
 	public void prepararDisponibilidade() {
@@ -159,6 +173,19 @@ public final class DisponibilidadeStepDefinitions {
 		incluir(novaDisponibilidade(1, LocalTime.of(11, 0), LocalTime.of(13, 0)));
 	}
 
+	@Quando("tento incluir horários que não se sobrepõem")
+	public void incluirHorariosSeparadosNoMesmoDia() {
+		when(repositorio.listarDoMonitor(any(UsuarioIdentificador.class)))
+				.thenReturn(List.of(disponibilidadeExistente(1, LocalTime.of(8, 0), LocalTime.of(10, 0), "2")));
+		incluir(novaDisponibilidade(1, LocalTime.of(14, 0), LocalTime.of(16, 0)));
+	}
+
+	@Então("a inclusão da disponibilidade é permitida")
+	public void inclusaoPermitida() {
+		assertNull(excecaoCapturada);
+		verify(repositorio).incluir(any(Disponibilidade.class));
+	}
+
 	@Quando("tento ultrapassar vinte horas semanais")
 	public void ultrapassarCargaSemanal() {
 		when(repositorio.listarDoMonitor(any(UsuarioIdentificador.class)))
@@ -198,6 +225,16 @@ public final class DisponibilidadeStepDefinitions {
 	private void incluir(Disponibilidade candidata) {
 		try {
 			servico.incluir(candidata);
+		} catch (RuntimeException excecao) {
+			excecaoCapturada = excecao;
+		}
+	}
+
+	@Quando("um aluno sem candidatura aprovada tenta cadastrar disponibilidade")
+	public void alunoSemAprovacao() {
+		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(false);
+		try {
+			servico.incluir(disponibilidade);
 		} catch (RuntimeException excecao) {
 			excecaoCapturada = excecao;
 		}

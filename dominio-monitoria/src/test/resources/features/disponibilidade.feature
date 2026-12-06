@@ -31,3 +31,11 @@ Funcionalidade: Disponibilidade semanal para reposição
   Cenário: Carga semanal não pode ultrapassar vinte horas
     Quando tento ultrapassar vinte horas semanais
     Então a inclusão da disponibilidade é recusada
+
+  Cenário: Horários válidos no mesmo dia
+    Quando tento incluir horários que não se sobrepõem
+    Então a inclusão da disponibilidade é permitida
+
+  Cenário: Aluno não aprovado não cadastra disponibilidade
+    Quando um aluno sem candidatura aprovada tenta cadastrar disponibilidade
+    Então a inclusão da disponibilidade é recusada

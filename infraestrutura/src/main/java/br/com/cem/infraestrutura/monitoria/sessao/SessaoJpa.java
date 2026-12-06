@@ -2,6 +2,7 @@ package br.com.cem.infraestrutura.monitoria.sessao;
 
 import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.infraestrutura.acesso.campus.CampusJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.DisciplinaJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioJpa;
 
 import dev.sauloaraujo.d5.framework.infraestrutura.IAgregadoJpa;
@@ -46,10 +47,10 @@ public class SessaoJpa implements IAgregadoJpa<Sessao> {
 	@Column(name = "SES_ID", updatable = false)
 	private @Nullable Long identificador;
 
-	@Column(name = "SES_DISCIPLINA")
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "DSC_ID", nullable = false)
 	@NotNull
-	@Size(max = Sessao.DISCIPLINA_TAMANHO)
-	private String disciplina;
+	private DisciplinaJpa disciplina;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "SES_PROFESSOR_ID")
@@ -110,7 +111,7 @@ public class SessaoJpa implements IAgregadoJpa<Sessao> {
 
 	public SessaoJpa(
 			@Nullable Long identificador,
-			String disciplina,
+			DisciplinaJpa disciplina,
 			UsuarioJpa professor,
 			UsuarioJpa monitor,
 			CampusJpa campus,
@@ -139,7 +140,7 @@ public class SessaoJpa implements IAgregadoJpa<Sessao> {
 		return identificador;
 	}
 
-	public String getDisciplina() {
+	public DisciplinaJpa getDisciplina() {
 		return disciplina;
 	}
 
