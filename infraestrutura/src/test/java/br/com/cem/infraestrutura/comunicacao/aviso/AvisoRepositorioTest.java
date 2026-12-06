@@ -16,8 +16,10 @@ import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.comunicacao.aviso.Aviso;
 import br.com.cem.dominio.comunicacao.aviso.AvisoIdentificador;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
+import br.com.cem.infraestrutura.DisciplinaTesteFixture;
 import br.com.cem.infraestrutura.acesso.campus.CampusRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioRepositorio;
 import br.com.cem.infraestrutura.monitoria.sessao.ISessaoRepositorioJpa;
@@ -41,7 +43,7 @@ class AvisoRepositorioTest {
 		var relogio = mock(br.com.cem.dominio.spi.IRelogioServico.class);
 		when(relogio.agora()).thenReturn(agora);
 		var monitores =
-				new MonitorAvisoServico(new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa));
+				new MonitorAvisoServico(new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa));
 		var servico =
 				new br.com.cem.dominio.comunicacao.aviso.AvisoServico(
 						seguranca,
@@ -62,6 +64,8 @@ class AvisoRepositorioTest {
 	@Autowired private IAvisoRepositorioJpa jpa;
 	@Autowired private IUsuarioRepositorioJpa usuariosJpa;
 	@Autowired private ICampusRepositorioJpa campusJpa;
+	@Autowired private IDisciplinaRepositorioJpa disciplinasJpa;
+	@Autowired private DisciplinaTesteFixture disciplinasFixture;
 	@Autowired private ISessaoRepositorioJpa sessoesJpa;
 	private UsuarioIdentificador aluno, monitor, professor;
 	private CampusIdentificador campus;
@@ -83,7 +87,8 @@ class AvisoRepositorioTest {
 										null,
 										CampusSituacao.ATIVO));
 		campus = c.getIdentificador().orElseThrow();
-		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		disciplinasFixture.incluir("Cálculo I", professor);
+		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		sessao =
 				repositorioSessao.incluir(
 						new Sessao(

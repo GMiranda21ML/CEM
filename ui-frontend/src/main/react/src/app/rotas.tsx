@@ -25,12 +25,32 @@ export const rotas = [
         }),
       },
       {
+        path: 'comunicacao/certificado/validacao',
+        lazy: async () => ({
+          Component: (await import('./comunicacao/certificado/ValidarCertificado')).ValidarCertificado,
+        }),
+      },
+      {
         // Adicione aqui as rotas de cada agregado, dentro desta rota protegida.
         Component: RotaProtegida,
         // Erros dos loaders das rotas filhas, exibidos dentro do layout, com o menu
         ErrorBoundary: ErroRota,
         loader: exigirAutenticacao,
         children: [
+          {
+            path: 'comunicacao/certificado/emissao',
+            lazy: async () => {
+              const modulo = await import('./comunicacao/certificado/EmitirCertificado');
+              return { Component: modulo.EmitirCertificado, loader: modulo.loader };
+            },
+          },
+          {
+            path: 'comunicacao/certificado/meus',
+            lazy: async () => {
+              const modulo = await import('./comunicacao/certificado/MeusCertificados');
+              return { Component: modulo.MeusCertificados, loader: modulo.loader };
+            },
+          },
           {
             path: 'comunicacao/faq/pesquisa',
             lazy: async () => {

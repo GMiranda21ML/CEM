@@ -16,11 +16,44 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ISessaoRepositorioJpa extends JpaRepository<SessaoJpa, Long> {
+	@Query("""
+			select s from SessaoJpa s
+			where s.disciplina.identificador = :disciplina
+			  and s.cancelada = false
+			  and s.inicio >= :inicio
+			  and s.inicio < :fimExclusivo
+			  and s.fim <= :agora
+			  and exists (select 1 from SessaoJpa vinculada join vinculada.alunos aluno
+			              where vinculada = s and aluno.identificador = :beneficiario)
+			  and not exists (select 1 from FaltaJpa falta
+			                  where falta.sessao = s and falta.pessoa.identificador = :beneficiario)
+			""")
+	List<SessaoJpa> listarValidasParaCertificadoDeAluno(Long beneficiario, Long disciplina,
+			LocalDateTime inicio, LocalDateTime fimExclusivo, LocalDateTime agora);
+
+	@Query("""
+			select s from SessaoJpa s
+			where s.disciplina.identificador = :disciplina
+			  and s.monitor.identificador = :beneficiario
+			  and s.cancelada = false
+			  and s.inicio >= :inicio
+			  and s.inicio < :fimExclusivo
+			  and s.fim <= :agora
+			  and not exists (select 1 from FaltaJpa falta
+			                  where falta.sessao = s and falta.pessoa.identificador = :beneficiario)
+			""")
+	List<SessaoJpa> listarValidasParaCertificadoDeMonitor(Long beneficiario, Long disciplina,
+			LocalDateTime inicio, LocalDateTime fimExclusivo, LocalDateTime agora);
+
 	@Query("select count(s) > 0 from SessaoJpa s where s.monitor.identificador = :monitor")
 	boolean existePorMonitor(Long monitor);
 
 	@EntityGraph(attributePaths = {"alunos", "respostas"})
-	@Query("select s from SessaoJpa s where lower(s.disciplina) = lower(:disciplina)")
+	@Query("""
+			select s from SessaoJpa s
+			where lower(s.disciplina.nome) = lower(:disciplina)
+			   or lower(s.disciplina.codigo) = lower(:disciplina)
+			""")
 	List<SessaoJpa> listarPorDisciplina(String disciplina);
 
 	@EntityGraph(attributePaths = {"alunos", "respostas"})
@@ -53,7 +86,7 @@ from CampusJpa c where c.situacao=br.com.cem.dominio.acesso.campus.CampusSituaca
 
 	@Query(
 """
-select new br.com.cem.aplicacao.monitoria.sessao.SessaoProjecao(a.identificador, a.disciplina, a.professor.identificador, a.monitor.identificador, a.campus.identificador, coalesce(a.sala, 'Sala não informada'), a.inicio, a.fim, a.cancelada, a.inicioAnterior) from SessaoJpa a where (:coordenador = true or a.monitor.identificador = :usuario or a.professor.identificador = :usuario or exists (select 1 from SessaoJpa s join s.alunos u where s = a and u.identificador = :usuario)) and (:texto is null or lower(a.disciplina) like :texto escape '\\')
+select new br.com.cem.aplicacao.monitoria.sessao.SessaoProjecao(a.identificador, a.disciplina.nome, a.professor.identificador, a.monitor.identificador, a.campus.identificador, coalesce(a.sala, 'Sala não informada'), a.inicio, a.fim, a.cancelada, a.inicioAnterior) from SessaoJpa a where (:coordenador = true or a.monitor.identificador = :usuario or a.professor.identificador = :usuario or exists (select 1 from SessaoJpa s join s.alunos u where s = a and u.identificador = :usuario)) and (:texto is null or lower(a.disciplina.nome) like :texto escape '\\' or lower(a.disciplina.codigo) like :texto escape '\\')
 """)
 	Page<SessaoProjecao> pesquisar(
 			boolean coordenador, Long usuario, @Nullable String texto, Pageable pageable);

@@ -146,6 +146,11 @@ public final class SessaoStepDefinitions {
 
 	@Quando("o monitor remarca a sessão para uma sugestão de aluno")
 	public void remarcar() { sessao = sessao.responder(new RespostaSessao(ALUNO, SituacaoRespostaSessao.NAO_VAI_PARTICIPAR, Optional.empty(), Optional.of(AGORA.plusDays(2))), AGORA); usuarioAtual = MONITOR; servico.remarcarParaSugestao(identificador, ALUNO); }
+	@Quando("o monitor remarca a sessão para outro horário")
+	public void remarcarParaOutroHorario() {
+		usuarioAtual = MONITOR;
+		servico.remarcar(identificador, AGORA.plusDays(2), AGORA.plusDays(2).plusHours(1));
+	}
 	@Então("o novo horário mantém a duração e as respostas voltam para sem resposta")
 	public void verificarRemarcacao() { assertEquals(1, java.time.Duration.between(sessao.getInicio(), sessao.getFim()).toHours()); assertEquals(SituacaoRespostaSessao.SEM_RESPOSTA, sessao.getRespostas().iterator().next().getSituacao()); assertEquals(Optional.of(AGORA.plusDays(1)), sessao.getInicioAnterior()); }
 	@Quando("o monitor remarca a sessão para um horário conflitante")

@@ -48,6 +48,7 @@ export function App() {
                   <ItemMenu caminho="/login">Entrar</ItemMenu>
                   <ItemMenu caminho="/criar-conta">Criar conta de aluno</ItemMenu>
                   <ItemMenu caminho="/convite">Tenho um convite</ItemMenu>
+                  <ItemMenu caminho="/comunicacao/certificado/validacao">Validar certificado</ItemMenu>
                 </>
               )}
 
@@ -67,6 +68,9 @@ export function App() {
                   )}
                   {autorizacoesDe('curso')?.buscar && <ItemMenu caminho="/acesso/curso/pesquisa">Cursos</ItemMenu>}
                   {autorizacoesDe('disciplina')?.buscar && <ItemMenu caminho="/acesso/disciplina/pesquisa">Disciplinas e áreas</ItemMenu>}
+                  {(autorizacoesDe('certificado') as { emitir?: boolean } | undefined)?.emitir && (
+                    <ItemMenu caminho="/comunicacao/certificado/emissao">Emitir certificados</ItemMenu>
+                  )}
                 </>
               )}
 
@@ -74,6 +78,10 @@ export function App() {
                 <>
                   <div className="nav-group">Geral</div>
                   <ItemMenu caminho="/inicio">Início</ItemMenu>
+                  {(autorizacoesDe('certificado') as { consultarProprios?: boolean } | undefined)?.consultarProprios && (
+                    <ItemMenu caminho="/comunicacao/certificado/meus">Meus certificados</ItemMenu>
+                  )}
+                  <ItemMenu caminho="/comunicacao/certificado/validacao">Validar certificado</ItemMenu>
                   {autorizacoesDe('notificacao')?.buscar && (
                     <ItemMenu caminho="/comunicacao/notificacao/pesquisa">Notificações</ItemMenu>
                   )}

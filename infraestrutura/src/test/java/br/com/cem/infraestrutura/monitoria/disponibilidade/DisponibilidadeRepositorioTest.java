@@ -16,8 +16,10 @@ import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.monitoria.disponibilidade.Disponibilidade;
 import br.com.cem.dominio.monitoria.disponibilidade.DisponibilidadeIdentificador;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
+import br.com.cem.infraestrutura.DisciplinaTesteFixture;
 import br.com.cem.infraestrutura.acesso.campus.CampusRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioRepositorio;
 import br.com.cem.infraestrutura.monitoria.sessao.ISessaoRepositorioJpa;
@@ -38,6 +40,8 @@ class DisponibilidadeRepositorioTest {
 	@Autowired private IDisponibilidadeRepositorioJpa jpa;
 	@Autowired private IUsuarioRepositorioJpa usuariosJpa;
 	@Autowired private ICampusRepositorioJpa campusJpa;
+	@Autowired private IDisciplinaRepositorioJpa disciplinasJpa;
+	@Autowired private DisciplinaTesteFixture disciplinasFixture;
 	@Autowired private ISessaoRepositorioJpa sessoesJpa;
 	private UsuarioIdentificador aluno, monitor, professor;
 	private CampusIdentificador campus;
@@ -59,7 +63,8 @@ class DisponibilidadeRepositorioTest {
 										null,
 										CampusSituacao.ATIVO));
 		campus = c.getIdentificador().orElseThrow();
-		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		disciplinasFixture.incluir("Cálculo I", professor);
+		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		sessao =
 				repositorioSessao.incluir(
 						new Sessao(
@@ -91,7 +96,7 @@ class DisponibilidadeRepositorioTest {
 
 	@Test
 	void persisteEBuscaComReferencias() {
-		var repo = new DisponibilidadeRepositorio(jpa, usuariosJpa, campusJpa);
+		var repo = new DisponibilidadeRepositorio(jpa, usuariosJpa, campusJpa, disciplinasJpa);
 		var a =
 				repo.incluir(
 						new Disponibilidade(
@@ -110,7 +115,8 @@ class DisponibilidadeRepositorioTest {
 
 	@Test
 	void listaTodasAsDisponibilidadesDoMonitorParaValidarLimitesSemanais() {
-		var repo = new DisponibilidadeRepositorio(jpa, usuariosJpa, campusJpa);
+		var repo = new DisponibilidadeRepositorio(jpa, usuariosJpa, campusJpa, disciplinasJpa);
+		disciplinasFixture.incluir("Física I", professor);
 		for (int dia = 1; dia <= 2; dia++) {
 			repo.incluir(
 					new Disponibilidade(

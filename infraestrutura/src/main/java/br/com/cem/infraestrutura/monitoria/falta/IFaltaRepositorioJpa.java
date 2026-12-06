@@ -11,7 +11,11 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 
 public interface IFaltaRepositorioJpa extends JpaRepository<FaltaJpa, Long> {
-	@Query("select a from FaltaJpa a where lower(a.sessao.disciplina) = lower(:disciplina)")
+	@Query("""
+			select a from FaltaJpa a
+			where lower(a.sessao.disciplina.nome) = lower(:disciplina)
+			   or lower(a.sessao.disciplina.codigo) = lower(:disciplina)
+			""")
 	List<FaltaJpa> listarPorDisciplina(String disciplina);
 	@Query(
 """
@@ -27,6 +31,7 @@ select new br.com.cem.aplicacao.monitoria.falta.FaltaProjecao(a.identificador, a
 
 	@Query(
 			"select count(a) from FaltaJpa a where a.pessoa.identificador=:pessoa and"
-					+ " a.papel=:papel and a.sessao.disciplina=:disciplina")
+					+ " a.papel=:papel and (lower(a.sessao.disciplina.nome)=lower(:disciplina) or"
+					+ " lower(a.sessao.disciplina.codigo)=lower(:disciplina))")
 	long contar(Long pessoa, String papel, String disciplina);
 }

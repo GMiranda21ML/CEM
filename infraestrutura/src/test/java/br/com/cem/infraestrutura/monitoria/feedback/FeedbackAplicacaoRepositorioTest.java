@@ -130,7 +130,7 @@ class FeedbackAplicacaoRepositorioTest {
 						.orElseThrow();
 		LocalDateTime inicio = LocalDateTime.of(2026, 4, 15, 10, 0);
 		var sessaoId =
-				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa)
+				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa)
 						.incluir(
 								new Sessao(
 										Optional.empty(),
@@ -181,7 +181,7 @@ class FeedbackAplicacaoRepositorioTest {
 		var aplicacao =
 				new FeedbackAplicacaoRepositorio(
 						jpa,
-						new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa),
+						new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa),
 						new AcompanhamentoRepositorio(
 								acompanhamentosJpa, disciplinasJpa, usuariosJpa),
 						seguranca,

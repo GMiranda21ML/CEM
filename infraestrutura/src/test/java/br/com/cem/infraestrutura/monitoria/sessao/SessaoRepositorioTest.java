@@ -17,8 +17,10 @@ import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.dominio.monitoria.sessao.SessaoIdentificador;
 import br.com.cem.dominio.monitoria.sessao.RespostaSessao;
 import br.com.cem.dominio.monitoria.sessao.SituacaoRespostaSessao;
+import br.com.cem.infraestrutura.DisciplinaTesteFixture;
 import br.com.cem.infraestrutura.acesso.campus.CampusRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioRepositorio;
 
@@ -41,7 +43,7 @@ class SessaoRepositorioTest {
 						.findById(Long.valueOf(sessao.getIdentificador().orElseThrow().toString()))
 						.orElseThrow();
 		assertTrue(org.hibernate.Hibernate.isInitialized(entidade.getAlunos()));
-		var repo = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		var repo = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		var encontrada = repo.buscarPorIdentificador(sessao.getIdentificador().orElseThrow());
 		assertEquals(List.of(aluno), encontrada.getAlunos());
 	}
@@ -51,6 +53,8 @@ class SessaoRepositorioTest {
 	@Autowired private jakarta.persistence.EntityManager gerenciadorEntidades;
 	@Autowired private IUsuarioRepositorioJpa usuariosJpa;
 	@Autowired private ICampusRepositorioJpa campusJpa;
+	@Autowired private IDisciplinaRepositorioJpa disciplinasJpa;
+	@Autowired private DisciplinaTesteFixture disciplinasFixture;
 	@Autowired private ISessaoRepositorioJpa sessoesJpa;
 	private UsuarioIdentificador aluno, monitor, professor;
 	private CampusIdentificador campus;
@@ -72,7 +76,8 @@ class SessaoRepositorioTest {
 										null,
 										CampusSituacao.ATIVO));
 		campus = c.getIdentificador().orElseThrow();
-		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		disciplinasFixture.incluir("Cálculo I", professor);
+		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		sessao =
 				repositorioSessao.incluir(
 						Sessao.restaurar(
@@ -108,11 +113,11 @@ class SessaoRepositorioTest {
 	@Test
 	void persisteEBuscaComReferencias() {
 		assertTrue(
-				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa)
+				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa)
 						.existePorMonitor(monitor));
 		assertFalse(
-				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa).existePorMonitor(aluno));
-		var repo = new SessaoRepositorio(jpa, usuariosJpa, campusJpa);
+				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa).existePorMonitor(aluno));
+		var repo = new SessaoRepositorio(jpa, usuariosJpa, campusJpa, disciplinasJpa);
 		var a = sessao;
 		var id = a.getIdentificador().orElseThrow();
 		assertTrue(repo.existePorIdentificador(id));

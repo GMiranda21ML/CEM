@@ -22,10 +22,11 @@ public interface IAvaliacaoRepositorioJpa extends JpaRepository<AvaliacaoJpa, Lo
 	boolean existePorSessaoEAutor(String sessao, Long autor);
 
 	@Query("""
-			select new br.com.cem.aplicacao.monitoria.avaliacao.AvaliacaoProjecao(a.identificador, a.sessao, u.identificador, u.nome, a.perfil, a.nota, a.comentario, a.registradaEm, a.atualizadaEm, s.disciplina)
+			select new br.com.cem.aplicacao.monitoria.avaliacao.AvaliacaoProjecao(a.identificador, a.sessao, u.identificador, u.nome, a.perfil, a.nota, a.comentario, a.registradaEm, a.atualizadaEm, d.nome)
 			  from AvaliacaoJpa a
 			  join a.autor u
 			  left join SessaoJpa s on a.sessao = cast(s.identificador as String)
+			  left join s.disciplina d
 			 where u.identificador = :autor
 			   and (:sessao is null or a.sessao = :sessao)
 			""")
@@ -45,7 +46,7 @@ public interface IAvaliacaoRepositorioJpa extends JpaRepository<AvaliacaoJpa, Lo
 	@Query("""
 			select new br.com.cem.aplicacao.monitoria.avaliacao.SessaoPendenteProjecao(
 			    s.identificador, s.fim, case when s.monitor.identificador = :participante then true else false end,
-			    s.disciplina)
+			    s.disciplina.nome)
 			  from SessaoJpa s
 			 where s.cancelada = false and s.fim between :limite and :agora
 			   and (s.monitor.identificador = :participante or exists (

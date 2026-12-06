@@ -214,6 +214,31 @@ public final class SessaoServico
 		return atualizada;
 	}
 
+	public Sessao remarcar(
+			SessaoIdentificador id, LocalDateTime novoInicio, LocalDateTime novoFim) {
+		Objects.requireNonNull(id);
+		Objects.requireNonNull(novoInicio);
+		Objects.requireNonNull(novoFim);
+		validarAutorizacao(Optional.of(id), SessaoAutorizacoes::getRemarcar);
+		validarExistencia(id);
+		var sessao = repositorio.buscarPorIdentificador(id);
+		Validate.isTrue(
+				sessao.getMonitor().equals(usuarioAtual()),
+				"Somente o monitor pode remarcar a sessão");
+		Validate.validState(!sessao.getCancelada(), "Sessão cancelada não pode ser remarcada");
+		Validate.isTrue(novoInicio.isAfter(relogio.agora()), "O novo horário precisa estar no futuro");
+		validarConflitos(sessao, novoInicio, novoFim, Optional.of(id));
+		var remarcada = sessao.remarcar(novoInicio, novoFim);
+		repositorio.alterar(remarcada);
+		notificarParticipantes(remarcada, "O horário da sessão foi remarcado.");
+		notificacaoServico.notificarAlteracao(
+				remarcada.getIdentificador().orElseThrow().toString(),
+				remarcada.getDisciplina(),
+				remarcada.getMonitor(),
+				remarcada.getAlunos());
+		return remarcada;
+	}
+
 	public Sessao remarcarParaSugestao(SessaoIdentificador id, UsuarioIdentificador alunoId) {
 		Objects.requireNonNull(id);
 		Objects.requireNonNull(alunoId);

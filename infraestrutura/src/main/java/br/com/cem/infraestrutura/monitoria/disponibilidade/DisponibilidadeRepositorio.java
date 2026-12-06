@@ -42,9 +42,13 @@ public class DisponibilidadeRepositorio
 	@Override
 	protected DisponibilidadeJpa paraJpa(Disponibilidade a) {
 		Objects.requireNonNull(a);
+		var disciplina = disciplinaRepositorioJpa
+				.findByNomeIgnoreCaseOrCodigoIgnoreCase(a.getDisciplina(), a.getDisciplina())
+				.orElseThrow(() -> new AgregadoInexistenteExcecao(
+						"Disciplina inexistente: " + a.getDisciplina()));
 		return new DisponibilidadeJpa(
 				a.getIdentificador().map(this::paraIdentificadorJpa).orElse(null),
-				a.getDisciplina(),
+				disciplina,
 				usuarioRepositorioJpa.getReferenceById(Long.valueOf(a.getMonitor().toString())),
 				campusRepositorioJpa.getReferenceById(Long.valueOf(a.getCampus().toString())),
 				a.getDiaSemana(),
@@ -59,7 +63,7 @@ public class DisponibilidadeRepositorio
 				Optional.of(
 						new DisponibilidadeIdentificador(
 								Objects.requireNonNull(a.getIdentificador()).toString())),
-				a.getDisciplina(),
+				a.getDisciplina().getNome(),
 				new UsuarioIdentificador(
 						Objects.requireNonNull(a.getMonitor().getIdentificador()).toString()),
 				new CampusIdentificador(

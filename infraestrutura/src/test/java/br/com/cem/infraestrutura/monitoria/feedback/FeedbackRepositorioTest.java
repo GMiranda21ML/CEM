@@ -121,7 +121,7 @@ class FeedbackRepositorioTest {
 						.orElseThrow();
 		LocalDateTime inicio = LocalDateTime.of(2026, 4, 10, 14, 0);
 		sessaoId =
-				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa)
+				new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa)
 						.incluir(
 								new Sessao(
 										Optional.empty(),

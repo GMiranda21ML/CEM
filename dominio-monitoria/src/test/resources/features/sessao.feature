@@ -48,6 +48,11 @@ Funcionalidade: Agenda e registro de sessões
     Quando o monitor remarca a sessão para uma sugestão de aluno
     Então o novo horário mantém a duração e as respostas voltam para sem resposta
 
+  @F008 @RN006
+  Cenário: Monitor remarca a sessão para outro horário
+    Quando o monitor remarca a sessão para outro horário
+    Então o novo horário mantém a duração e as respostas voltam para sem resposta
+
   @F008 @RN003
   Cenário: Remarcação com conflito é recusada
     Quando o monitor remarca a sessão para um horário conflitante

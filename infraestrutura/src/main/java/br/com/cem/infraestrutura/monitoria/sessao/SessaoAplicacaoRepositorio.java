@@ -74,7 +74,7 @@ public class SessaoAplicacaoRepositorio
 	protected String paraPropriedadeOrdenacao(SessaoOrdenacao ordenacao) {
 		return switch (Objects.requireNonNull(ordenacao)) {
 			case IDENTIFICADOR -> "identificador";
-			case TEXTO -> "disciplina";
+			case TEXTO -> "disciplina.nome";
 		};
 	}
 }

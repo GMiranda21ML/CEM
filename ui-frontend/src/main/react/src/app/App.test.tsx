@@ -42,7 +42,12 @@ describe('App', () => {
         Response.json(
           url.includes('/aviso/')
             ? { resultado: { projecoes: [], total: 0 } }
-            : { usuario: 'maria', autorizacoes: ['ALUNO'], aviso: { buscar: true, alterar: false } },
+            : {
+                usuario: 'maria',
+                autorizacoes: ['ALUNO'],
+                aviso: { buscar: true, alterar: false },
+                certificado: { buscar: false, consultarProprios: true, emitir: false },
+              },
         ),
       ),
     );
@@ -54,5 +59,16 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Mural de avisos' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Gerenciamento de avisos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Mural de avisos' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Meus certificados' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Validar certificado' })).toBeInTheDocument();
+  });
+
+  it('mantém a validação de certificado pública', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+
+    const roteador = renderizar('/comunicacao/certificado/validacao');
+
+    expect(await screen.findByRole('heading', { name: 'Validar certificado' })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/comunicacao/certificado/validacao');
   });
 });

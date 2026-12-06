@@ -34,8 +34,10 @@ import br.com.cem.dominio.monitoria.avaliacao.SessaoIdentificador;
 import br.com.cem.dominio.monitoria.falta.Falta;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.dominio.spi.IRelogioServico;
+import br.com.cem.infraestrutura.DisciplinaTesteFixture;
 import br.com.cem.infraestrutura.acesso.campus.CampusRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioRepositorio;
 import br.com.cem.infraestrutura.monitoria.falta.FaltaRepositorio;
@@ -54,6 +56,8 @@ class AvaliacaoIntegracaoTest {
 	@Autowired private IFaltaRepositorioJpa faltasJpa;
 	@Autowired private IUsuarioRepositorioJpa usuariosJpa;
 	@Autowired private ICampusRepositorioJpa campusJpa;
+	@Autowired private IDisciplinaRepositorioJpa disciplinasJpa;
+	@Autowired private DisciplinaTesteFixture disciplinasFixture;
 
 	private SessaoRepositorio sessoes;
 	private FaltaRepositorio faltas;
@@ -74,7 +78,8 @@ class AvaliacaoIntegracaoTest {
 		campus = new CampusRepositorio(campusJpa).incluir(new Campus(Optional.empty(),
 				new InstituicaoIdentificador("cem.edu.br"), "Central", null, CampusSituacao.ATIVO))
 				.getIdentificador().orElseThrow();
-		sessoes = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		disciplinasFixture.incluir("Cálculo I", professor);
+		sessoes = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		faltas = new FaltaRepositorio(faltasJpa, sessoesJpa, usuariosJpa);
 		var relogio = mock(IRelogioServico.class);
 		when(relogio.agora()).thenReturn(agora);

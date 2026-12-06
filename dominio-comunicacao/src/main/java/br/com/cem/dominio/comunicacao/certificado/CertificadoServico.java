@@ -53,9 +53,10 @@ public final class CertificadoServico
 			var coordenador = getSegurancaServico().possuiAutorizacao(Autorizacao.COORDENADOR.name());
 			var proprio = identificador.isPresent() && repositorio.existePorIdentificador(identificador.get())
 					&& repositorio.buscarPorIdentificador(identificador.get()).getBeneficiario().equals(usuarioAtual());
-			return new CertificadoAutorizacoes(false, coordenador || proprio, false, false, coordenador);
+			getSegurancaServico().getUsuario();
+			return new CertificadoAutorizacoes(false, coordenador || proprio, false, false, coordenador, true);
 		} catch (NaoAutenticadoExcecao excecao) {
-			return new CertificadoAutorizacoes(false, false, false, false, false);
+			return new CertificadoAutorizacoes(false, false, false, false, false, false);
 		}
 	}
 

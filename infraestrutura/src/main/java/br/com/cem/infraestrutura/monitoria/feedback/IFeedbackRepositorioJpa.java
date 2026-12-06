@@ -23,8 +23,7 @@ join f.sessao s,
 DisciplinaJpa d
 where d.identificador = :disciplina
   and f.aluno.identificador = :aluno
-  and (lower(trim(s.disciplina)) = lower(trim(d.nome))
-       or lower(trim(s.disciplina)) = lower(trim(d.codigo)))
+  and s.disciplina = d
   and (s.professor.identificador = d.professor.identificador
        or exists (
          select 1 from AcompanhamentoJpa a
@@ -39,8 +38,7 @@ join f.sessao s,
 DisciplinaJpa d
 where d.identificador = :disciplina
   and f.aluno.identificador = :aluno
-  and (lower(trim(s.disciplina)) = lower(trim(d.nome))
-       or lower(trim(s.disciplina)) = lower(trim(d.codigo)))
+  and s.disciplina = d
   and (s.professor.identificador = d.professor.identificador
        or exists (
          select 1 from AcompanhamentoJpa a
@@ -52,7 +50,7 @@ order by s.inicio, f.identificador
 	@Query(
 """
 select new br.com.cem.aplicacao.monitoria.feedback.FeedbackProjecao(
- f.identificador, s.identificador, s.inicio, s.disciplina,
+ f.identificador, s.identificador, s.inicio, s.disciplina.nome,
  al.identificador, al.nome, f.autor.identificador,
  f.nota, f.comentario, f.criadoEm, f.atualizadoEm, false)
 from FeedbackJpa f
@@ -63,7 +61,8 @@ where (:coordenador = true
   or (:aluno = true and (f.autor.identificador = :usuario or al.identificador = :usuario or s.monitor.identificador = :usuario)))
   and (:texto is null
        or lower(al.nome) like :texto escape '\\'
-       or lower(s.disciplina) like :texto escape '\\'
+       or lower(s.disciplina.nome) like :texto escape '\\'
+	   or lower(s.disciplina.codigo) like :texto escape '\\'
        or lower(coalesce(f.comentario, '')) like :texto escape '\\')
 """)
 	Page<FeedbackProjecao> pesquisar(

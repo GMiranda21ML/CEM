@@ -22,7 +22,7 @@ public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, 
 	@Query("""
 		select count(s) > 0 from SessaoJpa s join s.professor p, DisciplinaJpa d
 		where d.identificador = :disciplina
-		  and lower(s.disciplina) in (lower(d.nome), lower(d.codigo))
+		  and s.disciplina = d
 		  and lower(trim(p.curso)) = lower(d.curso.nome)
 		  and lower(substring(p.email, locate('@', p.email) + 1)) = lower(d.instituicao)
 		""")
@@ -31,7 +31,7 @@ public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, 
 	@Query("""
 		select count(v) > 0 from DisponibilidadeJpa v join v.monitor m, DisciplinaJpa d
 		where d.identificador = :disciplina
-		  and lower(v.disciplina) in (lower(d.nome), lower(d.codigo))
+		  and v.disciplina = d
 		  and lower(trim(m.curso)) = lower(d.curso.nome)
 		  and lower(substring(m.email, locate('@', m.email) + 1)) = lower(d.instituicao)
 		""")
@@ -40,10 +40,10 @@ public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, 
 	@Query("""
 		select new br.com.cem.aplicacao.acesso.disciplina.DisciplinaProjecao(
 		 d.identificador, c.identificador, c.nome, u.identificador, u.nome, d.nome, d.codigo, d.area,
-		 (select count(s) from SessaoJpa s join s.professor p where lower(s.disciplina) in (lower(d.nome), lower(d.codigo))
+		 (select count(s) from SessaoJpa s join s.professor p where s.disciplina = d
 		   and lower(trim(p.curso)) = lower(c.nome)
 		   and lower(substring(p.email, locate('@', p.email) + 1)) = lower(d.instituicao)) +
-		 (select count(v) from DisponibilidadeJpa v join v.monitor m where lower(v.disciplina) in (lower(d.nome), lower(d.codigo))
+		 (select count(v) from DisponibilidadeJpa v join v.monitor m where v.disciplina = d
 		   and lower(trim(m.curso)) = lower(c.nome)
 		   and lower(substring(m.email, locate('@', m.email) + 1)) = lower(d.instituicao)))
 		from DisciplinaJpa d join d.curso c join d.professor u

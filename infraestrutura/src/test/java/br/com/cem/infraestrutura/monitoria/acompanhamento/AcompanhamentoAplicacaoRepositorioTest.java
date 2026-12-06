@@ -216,7 +216,7 @@ class AcompanhamentoAplicacaoRepositorioTest {
 										CampusSituacao.ATIVO))
 						.getIdentificador()
 						.orElseThrow();
-		var sessaoRepo = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		var sessaoRepo = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		var feedbackRepo = new FeedbackRepositorio(feedbacksJpa, sessoesJpa, usuariosJpa);
 		double[] notas = {5.0, 5.5, 8.0, 8.5};
 		for (int i = 0; i < notas.length; i++) {
@@ -262,7 +262,7 @@ class AcompanhamentoAplicacaoRepositorioTest {
 						jpa,
 						new AcompanhamentoRepositorio(jpa, disciplinasJpa, usuariosJpa),
 						new DisciplinaRepositorio(disciplinasJpa, cursosJpa, usuariosJpa),
-						new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa),
+						new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa),
 						new FaltaRepositorio(faltasJpa, sessoesJpa, usuariosJpa),
 						new FeedbackRepositorio(feedbacksJpa, sessoesJpa, usuariosJpa),
 						seguranca,

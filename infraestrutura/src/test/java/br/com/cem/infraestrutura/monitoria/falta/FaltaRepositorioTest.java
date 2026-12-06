@@ -16,8 +16,10 @@ import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.monitoria.falta.Falta;
 import br.com.cem.dominio.monitoria.falta.FaltaIdentificador;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
+import br.com.cem.infraestrutura.DisciplinaTesteFixture;
 import br.com.cem.infraestrutura.acesso.campus.CampusRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioRepositorio;
 import br.com.cem.infraestrutura.monitoria.sessao.ISessaoRepositorioJpa;
@@ -37,6 +39,8 @@ class FaltaRepositorioTest {
 	@Autowired private IFaltaRepositorioJpa jpa;
 	@Autowired private IUsuarioRepositorioJpa usuariosJpa;
 	@Autowired private ICampusRepositorioJpa campusJpa;
+	@Autowired private IDisciplinaRepositorioJpa disciplinasJpa;
+	@Autowired private DisciplinaTesteFixture disciplinasFixture;
 	@Autowired private ISessaoRepositorioJpa sessoesJpa;
 	private UsuarioIdentificador aluno, monitor, professor;
 	private CampusIdentificador campus;
@@ -58,7 +62,8 @@ class FaltaRepositorioTest {
 										null,
 										CampusSituacao.ATIVO));
 		campus = c.getIdentificador().orElseThrow();
-		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		disciplinasFixture.incluir("Cálculo I", professor);
+		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		sessao =
 				repositorioSessao.incluir(
 						new Sessao(
@@ -108,7 +113,7 @@ class FaltaRepositorioTest {
 		assertFalse(repo.existePorIdentificador(new FaltaIdentificador("invalido")));
 		assertTrue(repo.existePorSessaoEPessoa(a.getSessao(), aluno));
 		assertEquals(1, repo.contar(aluno, "ALUNO", "Cálculo I"));
-		var sessoes = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		var sessoes = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		var reposicao =
 				sessoes.incluir(
 						new Sessao(

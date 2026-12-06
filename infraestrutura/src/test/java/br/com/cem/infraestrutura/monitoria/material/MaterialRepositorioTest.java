@@ -17,8 +17,10 @@ import br.com.cem.dominio.monitoria.material.MaterialIdentificador;
 import br.com.cem.dominio.monitoria.material.MaterialLink;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.dominio.monitoria.sessao.SessaoIdentificador;
+import br.com.cem.infraestrutura.DisciplinaTesteFixture;
 import br.com.cem.infraestrutura.acesso.campus.CampusRepositorio;
 import br.com.cem.infraestrutura.acesso.campus.ICampusRepositorioJpa;
+import br.com.cem.infraestrutura.acesso.disciplina.IDisciplinaRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.IUsuarioRepositorioJpa;
 import br.com.cem.infraestrutura.acesso.usuario.UsuarioRepositorio;
 import br.com.cem.infraestrutura.monitoria.sessao.ISessaoRepositorioJpa;
@@ -41,6 +43,8 @@ class MaterialRepositorioTest {
 	@Autowired private ISessaoRepositorioJpa sessoesJpa;
 	@Autowired private IUsuarioRepositorioJpa usuariosJpa;
 	@Autowired private ICampusRepositorioJpa campusJpa;
+	@Autowired private IDisciplinaRepositorioJpa disciplinasJpa;
+	@Autowired private DisciplinaTesteFixture disciplinasFixture;
 
 	private UsuarioIdentificador monitor;
 	private SessaoIdentificador sessao;
@@ -55,7 +59,8 @@ class MaterialRepositorioTest {
 				.incluir(new Campus(Optional.empty(), new InstituicaoIdentificador("cem.edu.br"), "Central", null,
 						CampusSituacao.ATIVO))
 				.getIdentificador().orElseThrow();
-		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa);
+		disciplinasFixture.incluir("Cálculo I", professor);
+		var repositorioSessao = new SessaoRepositorio(sessoesJpa, usuariosJpa, campusJpa, disciplinasJpa);
 		sessao = repositorioSessao
 				.incluir(new Sessao(Optional.empty(), "Cálculo I", professor, monitor, campus, List.of(aluno),
 						agora.plusDays(1), agora.plusDays(1).plusHours(1), false))
