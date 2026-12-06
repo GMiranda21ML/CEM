@@ -165,6 +165,13 @@ export const rotas = [
             },
           },
           {
+            path: 'acesso/campus/pesquisa',
+            lazy: async () => {
+              const modulo = await import('./acesso/campus/Campus');
+              return { Component: modulo.Campus, loader: modulo.loader };
+            },
+          },
+          {
             path: 'acesso/curso/pesquisa',
             lazy: async () => {
               const modulo = await import('./acesso/cursos/Cursos');
