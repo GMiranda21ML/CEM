@@ -6,6 +6,7 @@ import br.com.cem.aplicacao.acesso.disciplina.ProfessorProjecao;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -80,5 +81,6 @@ public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, 
 
 	Optional<DisciplinaJpa> findByNomeIgnoreCaseOrCodigoIgnoreCase(String nome, String codigo);
 
+	@EntityGraph(attributePaths = {"curso", "professor"})
 	List<DisciplinaJpa> findByProfessorIdentificador(Long professor);
 }
