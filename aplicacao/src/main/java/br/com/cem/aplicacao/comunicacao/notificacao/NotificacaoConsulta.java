@@ -10,11 +10,6 @@ public final class NotificacaoConsulta extends Consulta<NotificacaoOrdenacao> {
 	private final Optional<Boolean> enviadasPorMim;
 
 	public NotificacaoConsulta(Optional<NotificacaoOrdenacao> ordenacao, Optional<Boolean> descendente,
-			Optional<Integer> indicePagina, Optional<Integer> tamanhoPagina, Optional<Boolean> apenasNaoLidas) {
-		this(ordenacao, descendente, indicePagina, tamanhoPagina, apenasNaoLidas, Optional.empty());
-	}
-
-	public NotificacaoConsulta(Optional<NotificacaoOrdenacao> ordenacao, Optional<Boolean> descendente,
 			Optional<Integer> indicePagina, Optional<Integer> tamanhoPagina, Optional<Boolean> apenasNaoLidas,
 			Optional<Boolean> enviadasPorMim) {
 		super(ordenacao, descendente, indicePagina, tamanhoPagina);
