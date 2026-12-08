@@ -34,7 +34,9 @@ import io.cucumber.java.pt.Quando;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -77,6 +79,7 @@ public final class CandidaturaStepDefinitions {
 	private Candidatura c1;
 	private Candidatura c2;
 	private Candidatura c3;
+	private List<Candidatura> classificados;
 	private RuntimeException excecaoCapturada;
 
 	public CandidaturaStepDefinitions() {
@@ -262,7 +265,7 @@ public final class CandidaturaStepDefinitions {
 	@Quando("um aluno informa CR inferior ao mínimo da seleção")
 	public void candidatarCrBaixo() {
 		try {
-			servico.candidatar(SELECAO_ID, 6.5);
+			resultado = servico.candidatar(SELECAO_ID, 6.5);
 		} catch (RuntimeException e) {
 			excecaoCapturada = e;
 		}
@@ -371,10 +374,77 @@ public final class CandidaturaStepDefinitions {
 		servico.registrarEntrevista(c1.getIdentificador().orElseThrow(), 9.0, Optional.empty());
 		agora = AGORA.plusDays(11);
 		try {
-			servico.aprovar(c1.getIdentificador().orElseThrow());
+			resultado = servico.aprovar(c1.getIdentificador().orElseThrow());
 		} catch (RuntimeException e) {
 			excecaoCapturada = e;
 		}
+	}
+
+	@Quando("o professor tenta aprovar um candidato sem entrevista registrada")
+	public void aprovarSemEntrevista() {
+		var c = servico.candidatar(SELECAO_ID, 9.0);
+		usuarioAtual = PROFESSOR_ID;
+		agora = AGORA.plusDays(11);
+		try {
+			servico.aprovar(c.getIdentificador().orElseThrow());
+		} catch (RuntimeException e) {
+			excecaoCapturada = e;
+		}
+	}
+
+	@Quando("o professor aprova um candidato que informou CR abaixo do mínimo")
+	public void aprovarCrAbaixoDoMinimo() {
+		var c = servico.candidatar(SELECAO_ID, 6.5);
+		usuarioAtual = PROFESSOR_ID;
+		var id = c.getIdentificador().orElseThrow();
+		servico.registrarEntrevista(id, 10.0, Optional.empty());
+		agora = AGORA.plusDays(11);
+		try {
+			resultado = servico.aprovar(id);
+		} catch (RuntimeException e) {
+			excecaoCapturada = e;
+		}
+	}
+
+	@Quando("o professor consulta a classificação de candidatos com resultados e CRs empatados")
+	public void consultarClassificacao() {
+		usuarioAtual = ALUNO_1;
+		c1 = servico.candidatar(SELECAO_ID, 8.0);
+		agora = agora.plusMinutes(1);
+		usuarioAtual = ALUNO_2;
+		c2 = servico.candidatar(SELECAO_ID, 9.0);
+		agora = agora.plusMinutes(1);
+		usuarioAtual = ALUNO_3;
+		c3 = servico.candidatar(SELECAO_ID, 8.0);
+		usuarioAtual = PROFESSOR_ID;
+		c1 = servico.registrarEntrevista(c1.getIdentificador().orElseThrow(), 8.0, Optional.empty());
+		c2 = servico.registrarEntrevista(c2.getIdentificador().orElseThrow(), 6.5, Optional.empty());
+		c3 = servico.registrarEntrevista(c3.getIdentificador().orElseThrow(), 8.0, Optional.empty());
+		classificados = new ArrayList<>();
+		for (var c : new ClassificacaoCandidaturas(List.of(c3, c2, c1))) {
+			classificados.add(c);
+		}
+	}
+
+	@Então("os candidatos são percorridos na ordem de resultado final, depois CR e depois inscrição mais antiga")
+	public void verificarClassificacao() {
+		assertEquals(
+				List.of(c2.getIdentificador(), c1.getIdentificador(), c3.getIdentificador()),
+				classificados.stream().map(Candidatura::getIdentificador).toList());
+	}
+
+	@Então("o candidato é aprovado sem ressalvas")
+	public void verificarAprovadoSemRessalvas() {
+		assertNull(excecaoCapturada);
+		assertEquals(CandidaturaSituacao.APROVADA, resultado.getSituacao());
+		assertFalse(resultado.getMotivoDecisao().orElseThrow().contains("·"));
+	}
+
+	@Então("o candidato é aprovado com a ressalva {string}")
+	public void verificarAprovadoComRessalva(String ressalva) {
+		assertNull(excecaoCapturada);
+		assertEquals(CandidaturaSituacao.APROVADA, resultado.getSituacao());
+		assertTrue(resultado.getMotivoDecisao().orElseThrow().contains(ressalva));
 	}
 
 	@Quando("o professor tenta aprovar um candidato com resultado abaixo do patamar mínimo")
@@ -385,7 +455,7 @@ public final class CandidaturaStepDefinitions {
 		servico.registrarEntrevista(id, 5.0, Optional.empty());
 		agora = AGORA.plusDays(11);
 		try {
-			servico.aprovar(id);
+			resultado = servico.aprovar(id);
 		} catch (RuntimeException e) {
 			excecaoCapturada = e;
 		}
@@ -418,7 +488,7 @@ public final class CandidaturaStepDefinitions {
 		servico.registrarEntrevista(c2.getIdentificador().orElseThrow(), 8.0, Optional.empty());
 		agora = AGORA.plusDays(11);
 		try {
-			servico.aprovar(c2.getIdentificador().orElseThrow());
+			resultado = servico.aprovar(c2.getIdentificador().orElseThrow());
 		} catch (RuntimeException e) {
 			excecaoCapturada = e;
 		}

@@ -128,9 +128,6 @@ public final class CandidaturaServico
 		Validate.validState(
 				selecao.inscricoesAbertas(hoje),
 				"As inscrições para esta seleção não estão abertas");
-		Validate.isTrue(
-				cr >= selecao.getCrMinimo(),
-				"O CR informado é inferior ao mínimo exigido pela seleção");
 		Validate.validState(
 				!repositorio.existeAtivaPorAlunoEDisciplina(alunoId, selecao.getDisciplina()),
 				"Já existe candidatura pendente ou aprovada para esta disciplina");
@@ -220,9 +217,6 @@ public final class CandidaturaServico
 										new IllegalStateException(
 												"Registre a nota da entrevista antes de aprovar"));
 		double resultado = selecao.calcularResultadoFinal(candidatura.getCr(), notaEntrevista);
-		Validate.validState(
-				resultado >= selecao.getPatamarMinimo(),
-				"Resultado final abaixo do patamar mínimo");
 
 		Collection<Candidatura> todas =
 				repositorio.listarPorSelecao(selecao.getIdentificador().orElseThrow());
@@ -232,55 +226,26 @@ public final class CandidaturaServico
 						.count();
 		Validate.validState(
 				aprovadas < selecao.getVagas(), "Todas as vagas da seleção já foram preenchidas");
-		boolean pendenteSemEntrevista =
-				todas.stream()
-						.anyMatch(
-								c ->
-										c.getSituacao() == CandidaturaSituacao.PENDENTE
-												&& c.getNotaEntrevista().isEmpty());
-		Validate.validState(
-				!pendenteSemEntrevista,
-				"Há candidaturas pendentes sem nota de entrevista registrada");
+		boolean foraDaOrdem = new ClassificacaoCandidaturas(todas).existePendenteAFrente(candidatura);
 
-		Candidatura candidatoComResultado =
-				candidatura.registrarEntrevista(
-						notaEntrevista, candidatura.getComentarioEntrevista(), resultado);
-		boolean existeMelhorPendente =
-				todas.stream()
-						.filter(
-								c ->
-										c.getSituacao() == CandidaturaSituacao.PENDENTE
-												&& !Objects.equals(
-														c.getIdentificador(),
-														candidatura.getIdentificador()))
-						.anyMatch(
-								outra -> {
-									double outraNota = outra.getNotaEntrevista().orElseThrow();
-									double outroResultado =
-											selecao.calcularResultadoFinal(
-													outra.getCr(), outraNota);
-									Candidatura outraComResultado =
-											outra.registrarEntrevista(
-													outraNota,
-													outra.getComentarioEntrevista(),
-													outroResultado);
-									return outroResultado >= selecao.getPatamarMinimo()
-											&& Candidatura.comparadorClassificacao()
-															.compare(
-																	outraComResultado,
-																	candidatoComResultado)
-													< 0;
-								});
-		Validate.validState(
-				!existeMelhorPendente,
-				"Há candidatura mais bem classificada e acima do patamar ainda pendente");
-
-		String motivo =
-				String.format(
-						Locale.forLanguageTag("pt-BR"),
-						"Aprovada com resultado %.2f",
-						resultado);
-		var aprovada = candidatura.aprovar(resultado, hoje, motivo);
+		// RN001, RN003 e RN004: CR mínimo, patamar e ordem de classificação são indicativos. O
+		// professor pode aprovar mesmo assim, e o motivo registra cada ressalva.
+		var motivo =
+				new StringBuilder(
+						String.format(
+								Locale.forLanguageTag("pt-BR"),
+								"Aprovada com resultado %.2f",
+								resultado));
+		if (candidatura.getCr() < selecao.getCrMinimo()) {
+			motivo.append(" · CR abaixo do mínimo");
+		}
+		if (resultado < selecao.getPatamarMinimo()) {
+			motivo.append(" · abaixo do patamar mínimo");
+		}
+		if (foraDaOrdem) {
+			motivo.append(" · fora da ordem de classificação");
+		}
+		var aprovada = candidatura.aprovar(resultado, hoje, motivo.toString());
 		repositorio.alterar(aprovada);
 
 		if (aprovadas + 1 >= selecao.getVagas()) {

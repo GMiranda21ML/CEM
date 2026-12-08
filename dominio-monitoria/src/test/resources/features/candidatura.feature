@@ -14,9 +14,9 @@ Funcionalidade: Candidatura e aprovação de monitor
     Então a operação da candidatura é recusada
 
   @F006 @RN001
-  Cenário: Aluno com CR abaixo do mínimo não pode se candidatar
+  Cenário: Aluno com CR abaixo do mínimo pode se candidatar
     Quando um aluno informa CR inferior ao mínimo da seleção
-    Então a operação da candidatura é recusada
+    Então a candidatura é registrada com a situação pendente
 
   @F006 @RN001
   Cenário: Aluno com duas monitorias ativas no semestre não pode se candidatar
@@ -58,15 +58,25 @@ Funcionalidade: Candidatura e aprovação de monitor
     Quando o professor tenta aprovar candidato antes do fim do prazo de inscrição
     Então a operação da candidatura é recusada
 
-  @F006 @RN003 @RN004
-  Cenário: Aprovação é bloqueada se houver candidato pendente sem entrevista
-    Quando o professor tenta aprovar um candidato enquanto outro pendente está sem entrevista
+  @F006 @RN003
+  Cenário: Aprovação exige a entrevista do próprio candidato
+    Quando o professor tenta aprovar um candidato sem entrevista registrada
     Então a operação da candidatura é recusada
 
+  @F006 @RN003 @RN004
+  Cenário: Aprovação não depende da entrevista dos demais candidatos
+    Quando o professor tenta aprovar um candidato enquanto outro pendente está sem entrevista
+    Então o candidato é aprovado sem ressalvas
+
   @F006 @RN003
-  Cenário: Aprovação é bloqueada se resultado final estiver abaixo do patamar
+  Cenário: Professor aprova candidato abaixo do patamar com ressalva
     Quando o professor tenta aprovar um candidato com resultado abaixo do patamar mínimo
-    Então a operação da candidatura é recusada
+    Então o candidato é aprovado com a ressalva "abaixo do patamar mínimo"
+
+  @F006 @RN001 @RN003
+  Cenário: Professor aprova candidato com CR abaixo do mínimo com ressalva
+    Quando o professor aprova um candidato que informou CR abaixo do mínimo
+    Então o candidato é aprovado com a ressalva "CR abaixo do mínimo"
 
   @F006 @RN001
   Cenário: Aprovação é bloqueada se o aluno atingiu o limite de monitorias no semestre
@@ -74,9 +84,14 @@ Funcionalidade: Candidatura e aprovação de monitor
     Então a operação da candidatura é recusada
 
   @F006 @RN004
-  Cenário: Aprovação deve respeitar a ordem de classificação e desempate
+  Cenário: Professor aprova fora da ordem de classificação com ressalva
     Quando o professor tenta aprovar um candidato havendo outro mais bem classificado pendente
-    Então a operação da candidatura é recusada
+    Então o candidato é aprovado com a ressalva "fora da ordem de classificação"
+
+  @F006 @RN004
+  Cenário: Classificação percorre os candidatos por resultado, CR e data de inscrição
+    Quando o professor consulta a classificação de candidatos com resultados e CRs empatados
+    Então os candidatos são percorridos na ordem de resultado final, depois CR e depois inscrição mais antiga
 
   @F006 @RN004
   Cenário: Aprovação preenche vagas, encerra seleção e reprova pendentes
