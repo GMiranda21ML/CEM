@@ -58,7 +58,7 @@ public class DisponibilidadeAplicacaoRepositorio
 	protected String paraPropriedadeOrdenacao(DisponibilidadeOrdenacao ordenacao) {
 		return switch (Objects.requireNonNull(ordenacao)) {
 			case IDENTIFICADOR -> "identificador";
-			case TEXTO -> "disciplina";
+			case TEXTO -> "disciplina.nome";
 		};
 	}
 }

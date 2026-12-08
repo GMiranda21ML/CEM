@@ -2,6 +2,12 @@
 
 Funcionalidade: Cadastro e gerenciamento de cursos
 
+  Cenário: Coordenador altera nome e sigla de curso da instituição
+    Dado que a coordenadora do curso pertence à instituição "Instituto CEM"
+    E que existe o curso "Sistemas de Informação" com sigla "SI" na instituição "Instituto CEM"
+    Quando a coordenadora altera o curso "Sistemas de Informação" para "Sistemas Aplicados" com sigla "SA"
+    Então o curso "Sistemas Aplicados" com sigla "SA" é registrado na instituição "Instituto CEM"
+
   Cenário: Coordenador cadastra curso de sua instituição
     Dado que a coordenadora do curso pertence à instituição "Instituto CEM"
     E que não existe curso "Sistemas de Informação" com sigla "SI" na instituição "Instituto CEM"

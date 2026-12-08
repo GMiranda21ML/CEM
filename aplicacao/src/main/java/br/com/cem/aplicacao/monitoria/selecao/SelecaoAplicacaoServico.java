@@ -32,4 +32,8 @@ public final class SelecaoAplicacaoServico
 		}
 		return repositorio.listarDisciplinasDoProfessor();
 	}
+
+	public List<DisciplinaProfessorProjecao> listarDisciplinasParaAgenda() {
+		return repositorio.listarDisciplinasParaAgenda();
+	}
 }

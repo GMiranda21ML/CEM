@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
 import { cadastrarDisciplina, consultaCursos, consultaDisciplinas, consultaProfessores, editarDisciplina, excluirDisciplina, type DisciplinaProjecao } from './api';
@@ -24,6 +24,11 @@ export function Disciplinas() {
   const { register, handleSubmit, reset, setValue, watch, formState } = useForm<DadosDisciplina>({ mode: 'onChange' });
   const cursoSelecionado = watch('curso') ?? '';
   const { data: professores = [], isLoading: carregandoProfessores } = useQuery(consultaProfessores(cursoSelecionado));
+  useEffect(() => {
+    if (edicao && !carregandoProfessores && professores.some((p) => p.identificador === edicao.professor)) {
+      setValue('professor', edicao.professor, { shouldValidate: true });
+    }
+  }, [edicao, carregandoProfessores, professores, setValue]);
   const invalidar = () => {
     clienteConsultas.invalidateQueries({ queryKey: ['acesso', 'disciplinas'] });
     clienteConsultas.invalidateQueries({ queryKey: ['acesso', 'cursos'] });

@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class NotificacaoRepositorio
 		extends AgregadoRepositorioAbstrato<NotificacaoIdentificador, Notificacao, Long, NotificacaoJpa>
 		implements INotificacaoRepositorio {

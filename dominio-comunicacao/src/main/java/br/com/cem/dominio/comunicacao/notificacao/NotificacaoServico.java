@@ -173,6 +173,20 @@ public final class NotificacaoServico
 				alunos);
 	}
 
+	@Override
+	public void notificarResposta(String sessaoReferencia, String disciplina, UsuarioIdentificador monitor, String texto) {
+		repositorio.incluir(new Notificacao(Optional.empty(), monitor, TipoNotificacao.RESPOSTA_SESSAO,
+				"Resposta sobre sessão", "A resposta sobre a sessão de " + disciplina + ": " + texto,
+				Optional.of(sessaoReferencia), false, relogio.agora()));
+	}
+
+	@Override
+	public void notificarInclusaoAluno(String sessaoReferencia, String disciplina, UsuarioIdentificador aluno) {
+		repositorio.incluir(new Notificacao(Optional.empty(), aluno, TipoNotificacao.AGENDAMENTO,
+				"Convite para sessão", "Você foi incluído em uma sessão de " + disciplina + ".",
+				Optional.of(sessaoReferencia), false, relogio.agora()));
+	}
+
 	/**
 	 * Gera os lembretes de 24h e 1h antes do início de uma sessão agendada, sem repetir o mesmo
 	 * lembrete (RN004). Chamado periodicamente pela infraestrutura para cada sessão futura.

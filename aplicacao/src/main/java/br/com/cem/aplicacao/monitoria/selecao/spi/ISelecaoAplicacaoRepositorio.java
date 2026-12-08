@@ -11,4 +11,5 @@ import java.util.List;
 public interface ISelecaoAplicacaoRepositorio
 		extends IAgregadoAplicacaoRepositorio<SelecaoProjecao, SelecaoConsulta> {
 	List<DisciplinaProfessorProjecao> listarDisciplinasDoProfessor();
+	List<DisciplinaProfessorProjecao> listarDisciplinasParaAgenda();
 }

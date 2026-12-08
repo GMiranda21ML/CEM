@@ -73,6 +73,18 @@ public class SelecaoAplicacaoRepositorio
 	}
 
 	@Override
+	public List<DisciplinaProfessorProjecao> listarDisciplinasParaAgenda() {
+		var usuario = usuarioLogado();
+		Long usuarioId = Long.valueOf(usuario.getIdentificador().orElseThrow().toString());
+		return repositorioJpa.listarDisciplinasParaAgenda(usuarioId,
+				usuario.getEmailInstitucional().toString(),
+				seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name()),
+				seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name()),
+				seguranca.possuiAutorizacao(Autorizacao.ALUNO.name()),
+				br.com.cem.dominio.monitoria.selecao.Selecao.semestreAtual(relogio.agora().toLocalDate()));
+	}
+
+	@Override
 	protected String paraPropriedadeOrdenacao(SelecaoOrdenacao ordenacao) {
 		return switch (Objects.requireNonNull(ordenacao)) {
 			case IDENTIFICADOR -> "identificador";

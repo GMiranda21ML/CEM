@@ -75,6 +75,7 @@ public final class SessaoStepDefinitions {
 		when(disciplina.getIdentificador()).thenReturn(java.util.Optional.of(new br.com.cem.dominio.acesso.disciplina.DisciplinaIdentificador("1")));
 		when(disciplinas.buscarPorNomeOuCodigo(any())).thenReturn(disciplina);
 		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(true);
+		when(candidaturas.ehMonitorEmAlgumaDisciplina(any(), any())).thenReturn(true);
 	}
 
 	private Usuario usuario(UsuarioIdentificador id) {
@@ -159,6 +160,7 @@ public final class SessaoStepDefinitions {
 	@Quando("um aluno sem candidatura aprovada tenta registrar uma sessão")
 	public void alunoSemAprovacao() {
 		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(false);
+		when(candidaturas.ehMonitorEmAlgumaDisciplina(any(), any())).thenReturn(false);
 		try {
 			registrarSessao();
 		} catch (RuntimeException excecao) {

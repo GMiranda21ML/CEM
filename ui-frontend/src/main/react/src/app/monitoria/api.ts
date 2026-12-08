@@ -278,6 +278,11 @@ export const consultaDisciplinasProfessor = queryOptions({
   queryFn: () => chamarApi<DisciplinaProfessor[]>('/backend/monitoria/selecao/disciplinas'),
 });
 
+export const consultaDisciplinasAgenda = queryOptions({
+  queryKey: ['funcionalidades', 'monitoria', 'sessao', 'disciplinas-agenda'],
+  queryFn: () => chamarApi<DisciplinaProfessor[]>('/backend/monitoria/selecao/disciplinas-agenda'),
+});
+
 export const consultaCandidaturas = (texto = '', selecao = '', pagina = 0) =>
   queryOptions({
     queryKey: ['funcionalidades', 'monitoria', 'candidatura', 'pesquisa', texto, selecao, pagina],

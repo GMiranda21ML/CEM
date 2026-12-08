@@ -48,6 +48,8 @@ export const consultaProfessores = (curso: string) => queryOptions({
 });
 export const cadastrarCurso = (dados: { nome: string; sigla: string }) =>
   chamarApi('/backend/acesso/curso/cadastrar', { method: 'POST', corpo: dados });
+export const editarCurso = (id: string, dados: { nome: string; sigla: string }) =>
+	chamarApi(`/backend/acesso/curso/${id}/editar`, { method: 'POST', corpo: dados });
 export const excluirCurso = (id: string) =>
   chamarApi(`/backend/acesso/curso/${id}/excluir`, { method: 'POST' });
 export const cadastrarDisciplina = (dados: {

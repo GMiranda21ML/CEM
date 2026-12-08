@@ -7,7 +7,7 @@ import { useAcao } from '../../comunicacao/api';
 import {
   consultaContexto,
   consultaDisponibilidades,
-  consultaDisciplinasProfessor,
+  consultaDisciplinasAgenda,
   consultaFaltas,
   consultaSessoes,
   type Disponibilidade,
@@ -18,7 +18,7 @@ export async function loader() {
     clienteConsultas.ensureQueryData(consultaContexto),
     clienteConsultas.ensureQueryData(consultaSessoes()),
     clienteConsultas.ensureQueryData(consultaDisponibilidades()),
-    clienteConsultas.ensureQueryData(consultaDisciplinasProfessor),
+    clienteConsultas.ensureQueryData(consultaDisciplinasAgenda),
     clienteConsultas.ensureQueryData(consultaFaltas()),
   ]);
   return null;
@@ -28,7 +28,7 @@ export function AgendaDeReposicao() {
   const coordenador = autorizacoes.includes('COORDENADOR');
   const autorizacoesSessao = autorizacoesDe('sessao') as AutorizacoesSessao | undefined;
   const { data: contexto } = useSuspenseQuery(consultaContexto);
-  const { data: disciplinas } = useSuspenseQuery(consultaDisciplinasProfessor);
+  const { data: disciplinas } = useSuspenseQuery(consultaDisciplinasAgenda);
   const { data: sessoes } = useSuspenseQuery(consultaSessoes());
   const { data: disponibilidades } = useSuspenseQuery(consultaDisponibilidades());
   const { data: faltas } = useSuspenseQuery(consultaFaltas());
@@ -68,7 +68,9 @@ export function AgendaDeReposicao() {
   const nome = (id: string) => contexto.pessoas.find((p) => p.identificador === id)?.nome ?? id;
   const alunos = contexto.pessoas.filter((p) => p.papel === 'ALUNO');
   const cursoMonitor = contexto.pessoas.find((p) => p.identificador === monitorSelecionado)?.curso ?? contexto.cursoUsuario;
-  const alunosElegiveis = alunos.filter((p) => !cursoMonitor || p.curso === cursoMonitor);
+  const normalizarCurso = (valor: string | null | undefined) => (valor ?? '').trim().toLocaleLowerCase('pt-BR');
+  const alunosElegiveis = alunos.filter((p) => p.identificador !== monitorSelecionado
+    && (!cursoMonitor || normalizarCurso(p.curso) === normalizarCurso(cursoMonitor)));
   const professores = contexto.pessoas.filter((p) => p.papel === 'PROFESSOR');
   const horasSemana = disponibilidades.resultado.projecoes
     .filter((d) => d.monitor === contexto.usuario)
@@ -77,6 +79,12 @@ export function AgendaDeReposicao() {
       const [fimHora, fimMinuto] = d.fim.split(':').map(Number);
       return total + (fimHora * 60 + fimMinuto - inicioHora * 60 - inicioMinuto) / 60;
     }, 0);
+  const disponibilidadesPorDia = disponibilidades.resultado.projecoes
+    .filter((d) => coordenador || d.monitor === contexto.usuario)
+    .reduce<Record<number, Disponibilidade[]>>((dias, disponibilidade) => {
+      (dias[disponibilidade.diaSemana] ??= []).push(disponibilidade);
+      return dias;
+    }, {});
   const sessoesFiltradas = sessoes.resultado.projecoes.filter((sessao) => {
     const inicio = new Date(sessao.inicio);
     const textoOk = !filtro.texto || sessao.disciplina.toLocaleLowerCase().includes(filtro.texto.toLocaleLowerCase());
@@ -84,6 +92,8 @@ export function AgendaDeReposicao() {
     const situacaoOk = filtro.situacao === 'TODAS' || (filtro.situacao === 'CANCELADAS' ? sessao.cancelada : filtro.situacao === 'HISTORICO' ? !sessao.cancelada && new Date(sessao.fim) <= new Date() : !sessao.cancelada && new Date(sessao.fim) > new Date());
     return textoOk && dataOk && situacaoOk;
   });
+  const sessoesFuturas = sessoesFiltradas.filter((sessao) => !sessao.cancelada && new Date(sessao.fim) > new Date());
+  const sessoesHistorico = sessoesFiltradas.filter((sessao) => sessao.cancelada || new Date(sessao.fim) <= new Date());
   return (
     <>
       <div className="page-header">
@@ -119,7 +129,7 @@ export function AgendaDeReposicao() {
                 >
                   <option value="">Selecione uma disciplina</option>
                   {disciplinas.map((disciplina) => (
-                    <option key={disciplina.identificador} value={disciplina.identificador}>
+                    <option key={disciplina.identificador} value={disciplina.codigo}>
                       {disciplina.codigo} — {disciplina.nome}
                     </option>
                   ))}
@@ -223,6 +233,7 @@ export function AgendaDeReposicao() {
               Minha semana: {horasSemana} h de 20 h usadas. Horários entre 7h e 22h, sem
               sobreposição.
             </p>
+            <progress aria-label="Horas semanais de disponibilidade" max={20} value={Math.min(horasSemana, 20)} />
             <form
               className="form-grid"
               onSubmit={formDisponibilidade.handleSubmit((v) =>
@@ -248,7 +259,7 @@ export function AgendaDeReposicao() {
                 >
                   <option value="">Selecione uma disciplina</option>
                   {disciplinas.map((disciplina) => (
-                    <option key={disciplina.identificador} value={disciplina.identificador}>
+                    <option key={disciplina.identificador} value={disciplina.nome}>
                       {disciplina.codigo} — {disciplina.nome}
                     </option>
                   ))}
@@ -352,7 +363,9 @@ export function AgendaDeReposicao() {
       </div>
       <section className="panel">
         <h2>Horários disponíveis</h2>
-        {disponibilidades.resultado.projecoes.map((d) => (
+        {Object.entries(disponibilidadesPorDia).sort(([a], [b]) => Number(a) - Number(b)).map(([dia, itens]) => <section key={dia}>
+          <h3>{['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'][Number(dia)]}</h3>
+          {itens.map((d) => (
           <article className="item-card" key={d.identificador}>
             <strong>{d.disciplina}</strong>
             <p>
@@ -362,7 +375,7 @@ export function AgendaDeReposicao() {
                   d.diaSemana
                 ]
               }{' '}
-              · {d.inicio.slice(0, 5)}–{d.fim.slice(0, 5)}
+              · {d.inicio.slice(0, 5)}–{d.fim.slice(0, 5)} · {contexto.campus.find((c) => c.identificador === d.campus)?.nome ?? 'Campus'}
             </p>
             {(coordenador || d.monitor === contexto.usuario) && (
               <div className="row-actions">
@@ -387,7 +400,8 @@ export function AgendaDeReposicao() {
               </div>
             )}
           </article>
-        ))}
+          ))}
+        </section>)}
         {!disponibilidades.resultado.total && (
           <p className="empty">Nenhuma disponibilidade cadastrada</p>
         )}
@@ -400,14 +414,25 @@ export function AgendaDeReposicao() {
           <div className="field"><label htmlFor="filtro-sessao-ate">Até</label><input id="filtro-sessao-ate" type="date" value={filtro.ate} onChange={(e) => definirFiltro({ ...filtro, ate: e.target.value })} /></div>
           <div className="field"><label htmlFor="filtro-sessao-situacao">Período</label><select id="filtro-sessao-situacao" value={filtro.situacao} onChange={(e) => definirFiltro({ ...filtro, situacao: e.target.value })}><option value="TODAS">Todas</option><option value="FUTURAS">Próximas</option><option value="HISTORICO">Histórico</option><option value="CANCELADAS">Canceladas</option></select></div>
         </div>
-        {sessoesFiltradas.map((s) => (
+        {!coordenador && <h3>Próximas sessões</h3>}
+        {(coordenador ? sessoesFiltradas : sessoesFuturas).map((s) => (
           <CartaoSessao
             key={s.identificador}
             sessao={s}
             contexto={contexto}
             faltas={faltas.resultado.projecoes}
+            coordenador={coordenador}
           />
         ))}
+        {!coordenador && <>
+          <h3>Histórico de sessões</h3>
+          <div className="list-table-wrap"><table className="list-table"><thead><tr><th>Disciplina</th><th>Data</th><th>Campus</th><th>Presença</th></tr></thead><tbody>
+            {sessoesHistorico.map((sessao) => {
+              const falta = faltas.resultado.projecoes.some((item) => item.sessao === sessao.identificador && item.pessoa === contexto.usuario);
+              return <tr key={sessao.identificador}><td>{sessao.disciplina}</td><td>{new Date(sessao.inicio).toLocaleDateString('pt-BR')}</td><td>{contexto.campus.find((c) => c.identificador === sessao.campus)?.nome ?? '—'}</td><td>{sessao.cancelada ? 'Cancelada' : falta ? 'Falta registrada' : 'Sem falta registrada'}</td></tr>;
+            })}
+          </tbody></table></div>
+        </>}
         {!sessoesFiltradas.length && <p className="empty">Nenhuma sessão encontrada para os filtros selecionados</p>}
       </section>
     </>

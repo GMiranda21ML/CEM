@@ -50,6 +50,17 @@ it('cadastra cursos e impede remover os que possuem vínculos', async () => {
     '/backend/acesso/curso/cadastrar',
     expect.objectContaining({ method: 'POST', body: JSON.stringify({ nome: 'Engenharia Civil', sigla: 'EC' }) }),
   ));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Editar' }));
+  await userEvent.clear(screen.getByLabelText('Nome *'));
+  await userEvent.type(screen.getByLabelText('Nome *'), 'Sistemas de Informação Aplicados');
+  await userEvent.clear(screen.getByLabelText('Sigla *'));
+  await userEvent.type(screen.getByLabelText('Sigla *'), 'SIA');
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+		'/backend/acesso/curso/1/editar',
+    expect.objectContaining({ method: 'POST', body: JSON.stringify({ nome: 'Sistemas de Informação Aplicados', sigla: 'SIA' }) }),
+  ));
 });
 
 it('cadastra disciplina selecionando curso e professor válidos', async () => {

@@ -3,6 +3,7 @@ target/
 *.log
 
 application-local.properties
+.env.local
 
 node_modules/
 dist/

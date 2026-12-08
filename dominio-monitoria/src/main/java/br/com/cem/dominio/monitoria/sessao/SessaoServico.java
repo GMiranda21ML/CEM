@@ -72,6 +72,8 @@ public final class SessaoServico
 		boolean coordenador = papel(Autorizacao.COORDENADOR);
 		boolean aluno = papel(Autorizacao.ALUNO);
 		var usuario = usuarioAtual();
+		boolean monitorAtivo = aluno && candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(
+				usuario, Selecao.semestreAtual(relogio.agora().toLocalDate()));
 		var existente =
 				identificador
 						.filter(repositorio::existePorIdentificador)
@@ -83,11 +85,12 @@ public final class SessaoServico
 				coordenador || participante || aluno
 						|| identificador.isEmpty() && papel(Autorizacao.PROFESSOR),
 				false,
-				false,
 				coordenador || monitor,
-				coordenador || aluno,
+				coordenador || monitor,
+				coordenador || monitorAtivo,
 				coordenador || monitor,
 				!coordenador && aluno && existente.map(s -> s.getAlunos().contains(usuario)).orElse(false),
+				coordenador || monitor,
 				coordenador || monitor);
 	}
 
@@ -139,7 +142,8 @@ public final class SessaoServico
 							&& aluno.getSituacao() == UsuarioSituacao.ATIVO,
 					"Participante inválido ou inativo");
 			Validate.isTrue(
-					Objects.equals(monitor.getCurso(), aluno.getCurso()),
+					Objects.equals(normalizar(monitor.getCurso()), normalizar(aluno.getCurso()))
+							&& !alunoId.equals(sessao.getMonitor()),
 					"O aluno deve pertencer ao curso do monitor da sessão");
 			Validate.validState(
 					!repositorio.conflita(
@@ -186,7 +190,8 @@ public final class SessaoServico
 		Validate.isTrue(
 				aluno.getPapel() == Autorizacao.ALUNO
 						&& aluno.getSituacao() == UsuarioSituacao.ATIVO
-						&& Objects.equals(monitor.getCurso(), aluno.getCurso()),
+						&& Objects.equals(normalizar(monitor.getCurso()), normalizar(aluno.getCurso()))
+						&& !alunoId.equals(sessao.getMonitor()),
 				"O aluno não pertence ao curso do monitor da sessão");
 		Validate.validState(
 				!repositorio.conflita(
@@ -195,6 +200,35 @@ public final class SessaoServico
 		Sessao atualizada = sessao.adicionarAluno(alunoId);
 		repositorio.alterar(atualizada);
 		notificar(aluno, atualizada, "Você foi incluído em uma sessão de monitoria.");
+		notificacaoServico.notificarInclusaoAluno(id.toString(), atualizada.getDisciplina(), alunoId);
+		return atualizada;
+	}
+
+	public Sessao removerAluno(SessaoIdentificador id, UsuarioIdentificador alunoId) {
+		Objects.requireNonNull(id);
+		Objects.requireNonNull(alunoId);
+		validarAutorizacao(Optional.of(id), SessaoAutorizacoes::getAdicionarAluno);
+		validarExistencia(id);
+		var sessao = repositorio.buscarPorIdentificador(id);
+		Validate.isTrue(papel(Autorizacao.COORDENADOR) || sessao.getMonitor().equals(usuarioAtual()), "Somente monitor ou coordenador pode remover convidados");
+		Validate.validState(!sessao.getCancelada() && relogio.agora().isBefore(sessao.getInicio()), "Só é possível remover aluno antes do início");
+		var atualizada = sessao.removerAluno(alunoId);
+		repositorio.alterar(atualizada);
+		return atualizada;
+	}
+
+	public Sessao alterarDados(SessaoIdentificador id, br.com.cem.dominio.acesso.campus.CampusIdentificador campus,
+			String sala) {
+		Objects.requireNonNull(id);
+		Objects.requireNonNull(campus);
+		validarAutorizacao(Optional.of(id), SessaoAutorizacoes::getAlterarDados);
+		validarExistencia(id);
+		var sessao = repositorio.buscarPorIdentificador(id);
+		Validate.isTrue(papel(Autorizacao.COORDENADOR) || sessao.getMonitor().equals(usuarioAtual()), "Somente monitor ou coordenador pode editar a sessão");
+		Validate.validState(!sessao.getCancelada() && relogio.agora().isBefore(sessao.getInicio()), "Só é possível editar sessão futura não cancelada");
+		Validate.validState(campusRepositorio.buscarPorIdentificador(campus).estaAtivo(), "Campus inativo");
+		var atualizada = sessao.alterarDados(campus, sala);
+		repositorio.alterar(atualizada);
 		return atualizada;
 	}
 
@@ -211,6 +245,10 @@ public final class SessaoServico
 				inicio -> Validate.isTrue(inicio.isAfter(relogio.agora()), "A sugestão deve estar no futuro"));
 		var atualizada = sessao.responder(resposta, relogio.agora());
 		repositorio.alterar(atualizada);
+		var detalhe = resposta.getSituacao().name()
+				+ resposta.getMotivo().map(m -> "; motivo: " + m).orElse("")
+				+ resposta.getInicioSugerido().map(h -> "; horário sugerido: " + h).orElse("");
+		notificacaoServico.notificarResposta(id.toString(), sessao.getDisciplina(), sessao.getMonitor(), detalhe);
 		return atualizada;
 	}
 
@@ -286,7 +324,8 @@ public final class SessaoServico
 	}
 
 	private void notificar(Usuario usuario, Sessao sessao, String mensagem) {
-		enviadorEmail.enviar(
+		try {
+			enviadorEmail.enviar(
 				usuario.getEmailInstitucional().toString(),
 				ASSUNTO_SESSAO,
 				"Disciplina: "
@@ -297,6 +336,13 @@ public final class SessaoServico
 						+ sessao.getFim()
 						+ "\n"
 						+ mensagem);
+		} catch (RuntimeException falhaDeEmail) {
+			// Uma falha de e-mail não deve desfazer o registro ou a atualização da sessão.
+		}
+	}
+
+	private static String normalizar(String valor) {
+		return valor == null ? "" : valor.strip().toLowerCase(java.util.Locale.ROOT);
 	}
 
 	public void cancelar(SessaoIdentificador id) {
@@ -308,6 +354,15 @@ public final class SessaoServico
 		repositorio.alterar(sessao.cancelar());
 		notificacaoServico.notificarCancelamento(id.toString(), sessao.getDisciplina(), sessao.getMonitor(),
 				sessao.getAlunos());
+	}
+
+	@Override
+	protected void validarExclusao(SessaoIdentificador id) {
+		Objects.requireNonNull(id);
+		var sessao = repositorio.buscarPorIdentificador(id);
+		Validate.isTrue(papel(Autorizacao.COORDENADOR) || sessao.getMonitor().equals(usuarioAtual()), "Somente monitor ou coordenador pode excluir a sessão");
+		Validate.validState(relogio.agora().isBefore(sessao.getInicio()), "Só é possível excluir sessão antes do início");
+		Validate.validState(!sessao.getCancelada(), "Sessão cancelada deve permanecer no histórico");
 	}
 
 }

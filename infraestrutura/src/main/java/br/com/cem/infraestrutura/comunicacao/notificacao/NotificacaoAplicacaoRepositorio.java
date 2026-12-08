@@ -12,9 +12,11 @@ import dev.sauloaraujo.d5.framework.infraestrutura.AgregadoAplicacaoRepositorioA
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
 
 import java.util.Objects;
 
+@Component
 public class NotificacaoAplicacaoRepositorio
 		extends AgregadoAplicacaoRepositorioAbstrato<NotificacaoProjecao, NotificacaoOrdenacao, NotificacaoConsulta>
 		implements INotificacaoAplicacaoRepositorio {

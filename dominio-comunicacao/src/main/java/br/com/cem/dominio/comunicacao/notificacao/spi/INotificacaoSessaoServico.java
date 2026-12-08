@@ -18,4 +18,8 @@ public interface INotificacaoSessaoServico {
 
 	void notificarCancelamento(String sessaoReferencia, String disciplina, UsuarioIdentificador monitor,
 			Collection<UsuarioIdentificador> alunos);
+
+	void notificarResposta(String sessaoReferencia, String disciplina, UsuarioIdentificador monitor, String texto);
+
+	void notificarInclusaoAluno(String sessaoReferencia, String disciplina, UsuarioIdentificador aluno);
 }

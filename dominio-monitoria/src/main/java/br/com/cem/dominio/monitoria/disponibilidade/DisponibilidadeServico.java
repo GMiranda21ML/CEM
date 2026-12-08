@@ -68,11 +68,13 @@ public final class DisponibilidadeServico
 								.buscarPorIdentificador(identificador.get())
 								.getMonitor()
 								.equals(usuarioAtual());
+		boolean monitorAtivo = papel(Autorizacao.ALUNO) && candidaturaRepositorio.ehMonitorEmAlgumaDisciplina(
+				usuarioAtual(), br.com.cem.dominio.monitoria.selecao.Selecao.semestreAtual(relogio.agora().toLocalDate()));
 		return new AgregadoAutorizacoes<>(
+				coord || monitorAtivo,
 				coord || papel(Autorizacao.ALUNO),
-				coord || proprio,
-				coord || proprio,
-				coord || proprio);
+				coord || monitorAtivo && proprio,
+				coord || monitorAtivo && proprio);
 	}
 
 	private boolean papel(Autorizacao papel) {

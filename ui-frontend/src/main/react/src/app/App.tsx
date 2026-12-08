@@ -1,11 +1,17 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { useEffect } from 'react';
 import { NotificacoesProvider, sair, useAutenticacao } from '../d5';
 import { Notificacoes } from '../d5/bootstrap/Notificacoes';
 import { ReautenticacaoProvider } from '../d5/bootstrap/ReautenticacaoProvider';
 
 function ItemMenu({ caminho, children }: { caminho: string; children: string }) {
-  const { pathname } = useLocation();
-  const ativo = pathname.startsWith(caminho);
+  const { pathname, hash } = useLocation();
+  const [rota, fragmento] = caminho.split('#');
+  const ativo = pathname.startsWith(rota) && (!fragmento || hash === `#${fragmento}`);
+  useEffect(() => {
+    if (!fragmento || hash !== `#${fragmento}`) return;
+    requestAnimationFrame(() => document.getElementById(fragmento)?.scrollIntoView({ behavior: 'smooth' }));
+  }, [fragmento, hash, pathname]);
   return (
     <Link className={`nav-item${ativo ? ' active' : ''}`} to={caminho}>
       <span className="nav-label">{children}</span>

@@ -37,6 +37,15 @@ public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, 
 		""")
 	boolean possuiVinculosEmDisponibilidades(Long disciplina);
 
+	@Query("select count(s) > 0 from SelecaoJpa s where s.disciplina.identificador = :disciplina")
+	boolean possuiVinculosEmSelecoes(Long disciplina);
+
+	@Query("select count(c) > 0 from CandidaturaJpa c where c.disciplina.identificador = :disciplina")
+	boolean possuiVinculosEmCandidaturas(Long disciplina);
+
+	@Query("select count(a) > 0 from AcompanhamentoJpa a where a.disciplina.identificador = :disciplina")
+	boolean possuiVinculosEmAcompanhamentos(Long disciplina);
+
 	@Query("""
 		select new br.com.cem.aplicacao.acesso.disciplina.DisciplinaProjecao(
 		 d.identificador, c.identificador, c.nome, u.identificador, u.nome, d.nome, d.codigo, d.area,

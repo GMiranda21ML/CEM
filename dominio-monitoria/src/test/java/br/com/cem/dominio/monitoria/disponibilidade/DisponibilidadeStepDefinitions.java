@@ -44,6 +44,7 @@ public final class DisponibilidadeStepDefinitions {
 		when(disciplina.getIdentificador()).thenReturn(java.util.Optional.of(new br.com.cem.dominio.acesso.disciplina.DisciplinaIdentificador("1")));
 		when(disciplinas.buscarPorNomeOuCodigo(any())).thenReturn(disciplina);
 		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(true);
+		when(candidaturas.ehMonitorEmAlgumaDisciplina(any(), any())).thenReturn(true);
 		when(relogio.agora()).thenReturn(java.time.LocalDateTime.of(2026, 11, 13, 9, 0));
 	}
 
@@ -233,6 +234,7 @@ public final class DisponibilidadeStepDefinitions {
 	@Quando("um aluno sem candidatura aprovada tenta cadastrar disponibilidade")
 	public void alunoSemAprovacao() {
 		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(false);
+		when(candidaturas.ehMonitorEmAlgumaDisciplina(any(), any())).thenReturn(false);
 		try {
 			servico.incluir(disponibilidade);
 		} catch (RuntimeException excecao) {

@@ -45,6 +45,11 @@ public class SelecaoControlador
 		return aplicacao.listarDisciplinasDoProfessor();
 	}
 
+	@GetMapping("disciplinas-agenda")
+	public List<DisciplinaProfessorProjecao> disciplinasAgenda() {
+		return aplicacao.listarDisciplinasParaAgenda();
+	}
+
 	@PostMapping("abrir")
 	public Selecao abrir(@RequestBody AbrirSelecaoRequisicao requisicao) {
 		Objects.requireNonNull(requisicao);

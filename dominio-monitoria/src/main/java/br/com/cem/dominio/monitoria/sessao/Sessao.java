@@ -253,6 +253,19 @@ public final class Sessao implements IAgregado<SessaoIdentificador> {
 		return copiar(novosAlunos, novasRespostas, inicio, fim, inicioAnterior, cancelada);
 	}
 
+	public Sessao removerAluno(UsuarioIdentificador aluno) {
+		Objects.requireNonNull(aluno);
+		Validate.isTrue(alunos.contains(aluno), "Aluno não participa da sessão");
+		Validate.isTrue(alunos.size() > 1, "A sessão precisa manter ao menos um aluno");
+		return copiar(alunos.stream().filter(a -> !a.equals(aluno)).toList(),
+				respostas.stream().filter(r -> !r.getAluno().equals(aluno)).toList(), inicio, fim, inicioAnterior, cancelada);
+	}
+
+	public Sessao alterarDados(CampusIdentificador novoCampus, String novaSala) {
+		return new Sessao(identificador, disciplina, professor, monitor, novoCampus, novaSala, alunos,
+				respostas, inicio, fim, inicioAnterior, cancelada);
+	}
+
 	public Sessao responder(RespostaSessao resposta, LocalDateTime agora) {
 		Objects.requireNonNull(resposta);
 		Objects.requireNonNull(agora);

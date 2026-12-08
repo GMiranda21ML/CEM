@@ -25,7 +25,7 @@ Table AVL_AVALIACAO {
 // Funcionalidades F008, F009, F010 e F011
 Table SES_SESSAO {
   SES_ID bigint [pk, increment]
-  SES_DISCIPLINA varchar(150) [not null]
+  DSC_ID bigint [not null]
   SES_PROFESSOR_ID bigint [not null]
   SES_MONITOR_ID bigint [not null]
   CAM_ID bigint [not null]
@@ -64,7 +64,7 @@ Table SAP_SESSAO_ALUNO {
 
 Table DSP_DISPONIBILIDADE {
   DSP_ID bigint [pk, increment]
-  DSP_DISCIPLINA varchar(150) [not null]
+  DSC_ID bigint [not null]
   DSP_MONITOR_ID bigint [not null]
   CAM_ID bigint [not null]
   DSP_DIA_SEMANA int [not null]
@@ -97,6 +97,8 @@ Table ALF_ALERTA {
 }
 
 Ref: SAP_SESSAO_ALUNO.SES_ID > SES_SESSAO.SES_ID
+Ref: SES_SESSAO.DSC_ID > DSC_DISCIPLINA.DSC_ID
+Ref: DSP_DISPONIBILIDADE.DSC_ID > DSC_DISCIPLINA.DSC_ID
 Ref: SSR_SESSAO_RESPOSTA.SES_ID > SES_SESSAO.SES_ID
 Ref: SSR_SESSAO_RESPOSTA.USR_ID > USR_USUARIO.USR_ID
 Ref: FLT_FALTA.SES_ID > SES_SESSAO.SES_ID

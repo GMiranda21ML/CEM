@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 import java.util.HashSet;
@@ -80,6 +81,11 @@ public final class CursoStepDefinitions {
 			cursos.put(identificador.toString(), incluido);
 			return incluido;
 		});
+		doAnswer(chamada -> {
+			Curso curso = chamada.getArgument(0);
+			cursos.put(curso.getIdentificador().orElseThrow().toString(), curso);
+			return null;
+		}).when(repositorio).alterar(any());
 
 		when(repositorio.possuiDisciplinasVinculadas(any())).thenAnswer(chamada -> {
 			CursoIdentificador id = chamada.getArgument(0);
@@ -137,6 +143,16 @@ public final class CursoStepDefinitions {
 	@Quando("a coordenadora cadastra o curso {string} com a sigla {string}")
 	public void cadastraCurso(String nome, String sigla) {
 		executar(() -> resultado = servico.cadastrar(nome, sigla));
+	}
+
+	@Quando("a coordenadora altera o curso {string} para {string} com sigla {string}")
+	public void alteraCurso(String anterior, String nome, String sigla) {
+		var curso = buscarPorNome(anterior);
+		executar(() -> {
+			var id = curso.getIdentificador().orElseThrow();
+			servico.alterar(curso.alterarDados(nome, sigla));
+			resultado = repositorio.buscarPorIdentificador(id);
+		});
 	}
 
 	@Quando("a coordenadora tenta cadastrar um curso com nome vazio e sigla {string}")

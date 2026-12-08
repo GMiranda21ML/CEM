@@ -58,6 +58,21 @@ order by lower(d.nome)
 """)
 	List<DisciplinaProfessorProjecao> listarDisciplinasDoProfessor(Long professor);
 
+	@Query("""
+	select distinct new br.com.cem.aplicacao.monitoria.selecao.DisciplinaProfessorProjecao(
+	 d.identificador, d.codigo, d.nome, c.nome)
+	from DisciplinaJpa d join d.curso c
+	where (:coordenador = true and lower(substring(:email, locate('@', :email) + 1)) = lower(d.instituicao))
+	 or (:professor = true and d.professor.identificador = :usuario)
+	 or (:monitor = true and exists (select ca from CandidaturaJpa ca
+	   where ca.disciplina = d and ca.aluno.identificador = :usuario
+	     and ca.selecao.semestre = :semestre
+	     and ca.situacao = br.com.cem.dominio.monitoria.candidatura.CandidaturaSituacao.APROVADA))
+	order by lower(d.nome)
+	""")
+	List<DisciplinaProfessorProjecao> listarDisciplinasParaAgenda(Long usuario, String email,
+			boolean coordenador, boolean professor, boolean monitor, String semestre);
+
 	@Query(
 """
 select c.aluno.nome from CandidaturaJpa c

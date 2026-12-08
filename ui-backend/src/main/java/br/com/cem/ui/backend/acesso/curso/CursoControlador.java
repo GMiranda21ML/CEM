@@ -2,6 +2,7 @@ package br.com.cem.ui.backend.acesso.curso;
 
 import java.util.Objects;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,5 +29,13 @@ public class CursoControlador extends AgregadoControladorAbstrato<CursoIdentific
 	public Curso cadastrar(@RequestBody CadastrarCursoRequisicao requisicao) {
 		Objects.requireNonNull(requisicao);
 		return servico.cadastrar(requisicao.nome(), requisicao.sigla());
+	}
+
+	@PostMapping("{identificador}/editar")
+	public Curso alterar(@PathVariable CursoIdentificador identificador, @RequestBody CadastrarCursoRequisicao requisicao) {
+		Objects.requireNonNull(requisicao);
+		var existente = servico.buscar(identificador);
+		servico.alterar(existente.alterarDados(requisicao.nome(), requisicao.sigla()));
+		return servico.buscar(identificador);
 	}
 }

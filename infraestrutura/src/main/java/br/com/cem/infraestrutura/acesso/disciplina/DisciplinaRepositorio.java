@@ -76,7 +76,10 @@ public class DisciplinaRepositorio extends AgregadoRepositorioAbstrato<Disciplin
 	@Override public boolean possuiVinculosMonitoria(DisciplinaIdentificador id) {
 		Objects.requireNonNull(id);
 		return parseLong(id.toString()).map(idJpa -> repositorioJpa.possuiVinculosEmSessoes(idJpa)
-				|| repositorioJpa.possuiVinculosEmDisponibilidades(idJpa)).orElse(false);
+				|| repositorioJpa.possuiVinculosEmDisponibilidades(idJpa)
+				|| repositorioJpa.possuiVinculosEmSelecoes(idJpa)
+				|| repositorioJpa.possuiVinculosEmCandidaturas(idJpa)
+				|| repositorioJpa.possuiVinculosEmAcompanhamentos(idJpa)).orElse(false);
 	}
 
 	@Override

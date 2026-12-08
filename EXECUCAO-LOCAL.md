@@ -4,20 +4,22 @@ Requisitos: Docker com Compose, JDK 25, Maven e Node.js/npm.
 
 ## 1. Preparar o MySQL local
 
-O projeto já está configurado para `localhost:3306`, banco `cem`, usuário `cem` e senha `cem`. Se você já tem MySQL rodando localmente, não inicie também o Compose na mesma porta. Abra um terminal e rode `sudo mysql`; no prompt `mysql>`, execute:
+O backend usa `localhost:3306`, banco `cem`, usuário `cem` e lê a senha da variável `CEM_DB_PASSWORD`. A senha anteriormente compartilhada deve ser trocada antes de retomar o backend. Para redefinir a senha do usuário local, abra o MySQL com uma conta administradora da máquina:
+
+```bash
+sudo env MYSQL_HISTFILE=/dev/null mysql
+```
+
+No prompt do MySQL, troque `SENHA_NOVA` por uma senha forte escolhida por você e execute:
 
 ```sql
-CREATE DATABASE IF NOT EXISTS cem;
-CREATE USER IF NOT EXISTS 'cem'@'localhost' IDENTIFIED BY 'cem';
-ALTER USER 'cem'@'localhost' IDENTIFIED BY 'cem';
-GRANT ALL PRIVILEGES ON cem.* TO 'cem'@'localhost';
-CREATE USER IF NOT EXISTS 'cem'@'127.0.0.1' IDENTIFIED BY 'cem';
-ALTER USER 'cem'@'127.0.0.1' IDENTIFIED BY 'cem';
-GRANT ALL PRIVILEGES ON cem.* TO 'cem'@'127.0.0.1';
+ALTER USER 'cem'@'127.0.0.1' IDENTIFIED BY 'SENHA_NOVA';
 EXIT;
 ```
 
-Isso configura somente o usuário local e o banco da aplicação. Se `sudo mysql` não abrir o prompt, tente `mysql -u root -p` e informe a senha administrativa do MySQL local (não a envie aqui). Para conferir, rode `mysql --protocol=TCP -h 127.0.0.1 -u cem -p cem` e informe a senha local `cem`. Se você ainda não tem um MySQL local, pode usar `docker compose up -d --wait banco`; o Compose cria o banco e o usuário e persiste os dados no volume `dados-mysql`.
+Digite a senha apenas no seu terminal. Não a coloque no Git nem a envie por mensagem. Se você não tiver acesso administrativo, peça ao responsável que instalou/configurou o MySQL para redefini-la. Não inicie também o Compose se já houver MySQL usando a porta 3306.
+
+Se você ainda não tem MySQL local, pode usar `docker compose up -d --wait banco`; o Compose cria um banco de desenvolvimento e persiste os dados no volume `dados-mysql`. Nesse caso, configure `CEM_DB_PASSWORD` com a senha definida para o usuário do Compose.
 
 ## 2. Iniciar o backend
 
@@ -30,6 +32,7 @@ mvn -pl ui-backend -am install -DskipTests
 Antes de iniciar pela primeira vez com o banco vazio, defina uma senha forte nova para o administrador inicial, que deve ser diferente da senha que você colou na conversa. No terminal do backend, você pode digitá-la sem gravá-la no histórico:
 
 ```bash
+read -rsp "Senha nova do MySQL local: " CEM_DB_PASSWORD; echo; export CEM_DB_PASSWORD
 read -rsp "Nova senha do administrador: " CEM_ADMIN_PASSWORD; echo; export CEM_ADMIN_PASSWORD
 ```
 
@@ -46,7 +49,7 @@ Depois inicie o Spring Boot apontando diretamente para o módulo do backend:
 mvn -f ui-backend/pom.xml spring-boot:run
 ```
 
-O administrador inicial é criado automaticamente quando o banco ainda não tem essa conta, usando o e-mail configurado em `CEM_ADMIN_EMAIL` (ou o padrão do projeto) e a senha que você digitou em `CEM_ADMIN_PASSWORD`. Se a conta já existir no banco, o inicializador não troca a senha existente. O comando anterior selecionava também o POM raiz (`cem-pai`) para o objetivo `spring-boot:run`. Como ele é um agregador e não tem classe principal, o Maven falhava antes de iniciar o backend. O backend ficará disponível em `http://localhost:8080`.
+O administrador inicial é criado automaticamente quando o banco ainda não tem essa conta, usando o e-mail configurado em `CEM_ADMIN_EMAIL` (ou o padrão do projeto) e a senha que você digitou em `CEM_ADMIN_PASSWORD`. Se a conta já existir no banco, o inicializador não troca a senha existente; nesse caso, use a recuperação de acesso disponível na aplicação ou peça ao responsável local para redefini-la. O backend ficará disponível em `http://localhost:8080`.
 
 ## 3. Iniciar o frontend
 

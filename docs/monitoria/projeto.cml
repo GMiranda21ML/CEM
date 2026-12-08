@@ -90,6 +90,8 @@ BoundedContext monitoria implements monitoria {
 				@Sessao buscar(@SessaoIdentificador identificador);
 				@Sessao registrar(@Sessao agregado);
 				@Sessao adicionarAluno(@SessaoIdentificador sessao, @UsuarioIdentificador aluno);
+				@Sessao removerAluno(@SessaoIdentificador sessao, @UsuarioIdentificador aluno);
+				@Sessao alterarDados(@SessaoIdentificador sessao, @CampusIdentificador campus, String sala);
 				@Sessao responder(@SessaoIdentificador sessao, @RespostaSessao resposta);
 				@Sessao remarcar(@SessaoIdentificador sessao, DateTime inicio, DateTime fim);
 				@Sessao remarcarParaSugestao(@SessaoIdentificador sessao, @UsuarioIdentificador aluno);

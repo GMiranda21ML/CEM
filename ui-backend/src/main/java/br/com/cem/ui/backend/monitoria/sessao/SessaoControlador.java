@@ -15,6 +15,7 @@ import br.com.cem.aplicacao.monitoria.sessao.SessaoAplicacaoServico;
 import br.com.cem.aplicacao.monitoria.sessao.SessaoConsulta;
 import br.com.cem.aplicacao.monitoria.sessao.SessaoProjecao;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
+import br.com.cem.dominio.acesso.campus.CampusIdentificador;
 import br.com.cem.dominio.monitoria.sessao.RespostaSessao;
 import br.com.cem.dominio.monitoria.sessao.Sessao;
 import br.com.cem.dominio.monitoria.sessao.SessaoAutorizacoes;
@@ -51,6 +52,16 @@ public class SessaoControlador
 	public Sessao adicionarAluno(
 			@PathVariable SessaoIdentificador identificador, @RequestBody AlunoSessaoRequisicao requisicao) {
 		return servico.adicionarAluno(identificador, new UsuarioIdentificador(requisicao.aluno()));
+	}
+
+	@PostMapping("{identificador}/remover-aluno")
+	public Sessao removerAluno(@PathVariable SessaoIdentificador identificador, @RequestBody AlunoSessaoRequisicao requisicao) {
+		return servico.removerAluno(identificador, new UsuarioIdentificador(requisicao.aluno()));
+	}
+
+	@PostMapping("{identificador}/alterar-dados")
+	public Sessao alterarDados(@PathVariable SessaoIdentificador identificador, @RequestBody AlterarDadosSessaoRequisicao requisicao) {
+		return servico.alterarDados(identificador, new CampusIdentificador(requisicao.campus()), requisicao.sala());
 	}
 
 	@PostMapping("{identificador}/responder")

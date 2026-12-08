@@ -8,6 +8,7 @@ public final class SessaoAutorizacoes extends AgregadoAutorizacoes<Sessao> {
 	private final boolean adicionarAluno;
 	private final boolean responder;
 	private final boolean remarcar;
+	private final boolean alterarDados;
 
 	public SessaoAutorizacoes(
 			boolean incluir,
@@ -18,13 +19,15 @@ public final class SessaoAutorizacoes extends AgregadoAutorizacoes<Sessao> {
 			boolean registrar,
 			boolean adicionarAluno,
 			boolean responder,
-			boolean remarcar) {
+			boolean remarcar,
+			boolean alterarDados) {
 		super(incluir, buscar, alterar, excluir);
 		this.cancelar = cancelar;
 		this.registrar = registrar;
 		this.adicionarAluno = adicionarAluno;
 		this.responder = responder;
 		this.remarcar = remarcar;
+		this.alterarDados = alterarDados;
 	}
 
 	public boolean getCancelar() {
@@ -45,5 +48,9 @@ public final class SessaoAutorizacoes extends AgregadoAutorizacoes<Sessao> {
 
 	public boolean getRemarcar() {
 		return remarcar;
+	}
+
+	public boolean getAlterarDados() {
+		return alterarDados;
 	}
 }

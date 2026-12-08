@@ -8,16 +8,19 @@ export function CartaoSessao({
   sessao,
   contexto,
   faltas,
+  coordenador = false,
 }: {
   sessao: SessaoProjecao;
   contexto: Contexto;
   faltas: Falta[];
+  coordenador?: boolean;
 }) {
   const { data: detalhe } = useQuery(consultaSessao(sessao.identificador));
   const formulario = useForm<{ observacao: string }>({ defaultValues: { observacao: '' } });
   const respostaForm = useForm<{ motivo: string; inicioSugerido: string }>({ defaultValues: { motivo: '', inicioSugerido: '' } });
   const remarcacaoForm = useForm<{ inicio: string; fim: string }>({ defaultValues: { inicio: '', fim: '' } });
   const conviteForm = useForm<{ aluno: string }>({ defaultValues: { aluno: '' } });
+  const dadosSessaoForm = useForm<{ campus: string; sala: string }>({ defaultValues: { campus: sessao.campus, sala: sessao.sala } });
   const [aberto, definirAberto] = useState(false);
   const [editando, definirEditando] = useState(false);
   const acao = useAcao(() => {
@@ -31,9 +34,12 @@ export function CartaoSessao({
   const prazo = new Date(sessao.fim).getTime() + 30 * 86400000 >= Date.now();
   const podeCancelar =
     !sessao.cancelada &&
-    (sessao.monitor === contexto.usuario || sessao.professor === contexto.usuario);
+    (coordenador || sessao.monitor === contexto.usuario || sessao.professor === contexto.usuario);
   const nome = (id: string) => contexto.pessoas.find((p) => p.identificador === id)?.nome ?? id;
   const respostas: RespostaSessao[] = detalhe?.agregado.respostas ?? [];
+  const confirmados = respostas.filter((r) => r.situacao === 'VAI_PARTICIPAR').length;
+  const ausencias = respostas.filter((r) => r.situacao === 'NAO_VAI_PARTICIPAR').length;
+  const semResposta = respostas.filter((r) => r.situacao === 'SEM_RESPOSTA').length;
   const minhaResposta = respostas.find((r) => r.aluno === contexto.usuario);
   const monitor = sessao.monitor === contexto.usuario;
   const cursoMonitor = contexto.pessoas.find((p) => p.identificador === sessao.monitor)?.curso;
@@ -43,7 +49,7 @@ export function CartaoSessao({
           p.papel === 'ALUNO' &&
           p.identificador !== sessao.monitor &&
           !detalhe.agregado.alunos.includes(p.identificador) &&
-          (!cursoMonitor || p.curso === cursoMonitor),
+          (!cursoMonitor || (p.curso ?? '').trim().toLowerCase() === (cursoMonitor ?? '').trim().toLowerCase()),
       )
     : [];
   return (
@@ -66,14 +72,15 @@ export function CartaoSessao({
           {sessao.cancelada ? 'Cancelada' : encerrada ? 'Realizada' : 'Agendada'}
         </span>
       </div>
-      {monitor && !sessao.cancelada && !encerrada && (
+      {(monitor || coordenador) && !sessao.cancelada && !encerrada && (
         <div className="absence-box">
-          <strong>Confirmações dos alunos</strong>
+          <strong>{confirmados} confirmaram · {ausencias} não podem ir · {semResposta} sem resposta</strong>
           {respostas.map((r) => (
             <p key={r.aluno} className="tiny">
               {r.situacao === 'VAI_PARTICIPAR' ? '✓' : r.situacao === 'NAO_VAI_PARTICIPAR' ? '✕' : '?'} {nome(r.aluno)}
               {r.motivo && ` · ${r.motivo}`}
               {r.inicioSugerido && ` · Sugestão: ${data(r.inicioSugerido)} às ${r.inicioSugerido.slice(11, 16)}`}
+              {(coordenador || monitor) && new Date(sessao.inicio) > new Date() && <button className="button button-small button-danger" onClick={() => acao.mutate({ caminho: `monitoria/sessao/${sessao.identificador}/remover-aluno`, corpo: { aluno: r.aluno } })}>Remover aluno</button>}
               {r.situacao === 'NAO_VAI_PARTICIPAR' && r.inicioSugerido && (
                 <button className="button button-small" disabled={acao.isPending} onClick={() => acao.mutate({ caminho: `monitoria/sessao/${sessao.identificador}/remarcar-sugestao`, corpo: { aluno: r.aluno } })}>Remarcar para essa data</button>
               )}
@@ -86,6 +93,12 @@ export function CartaoSessao({
             </select>
             <button className="button button-small" disabled={acao.isPending || convidados.length === 0}>Convidar</button>
           </form>
+          {(coordenador || monitor) && <form className="form-grid" onSubmit={dadosSessaoForm.handleSubmit((v) => acao.mutate({ caminho: `monitoria/sessao/${sessao.identificador}/alterar-dados`, corpo: v }))}>
+            <label>Campus<select {...dadosSessaoForm.register('campus', { required: true })}>{contexto.campus.map((c) => <option key={c.identificador} value={c.identificador}>{c.nome}</option>)}</select></label>
+            <label>Sala<input maxLength={100} {...dadosSessaoForm.register('sala', { required: true })} /></label>
+            <button className="button button-small" disabled={acao.isPending}>Salvar dados da sessão</button>
+            <button className="button button-danger button-small" type="button" disabled={acao.isPending} onClick={() => acao.mutate({ caminho: `monitoria/sessao/${sessao.identificador}/excluir` })}>Excluir sessão</button>
+          </form>}
         </div>
       )}
       {aluno && !sessao.cancelada && new Date(sessao.inicio) > new Date() && (

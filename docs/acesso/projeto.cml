@@ -214,6 +214,7 @@ BoundedContext acesso implements acesso {
 
 			Service CursoServico {
 				@Curso cadastrar(String nome, String sigla);
+			@Curso alterar(CursoIdentificador identificador, String nome, String sigla);
 				@Curso buscar(@CursoIdentificador identificador);
 				void excluir(@CursoIdentificador identificador);
 			}

@@ -165,7 +165,7 @@ BoundedContext comunicacao implements comunicacao {
 			}
 
 			enum TipoNotificacao {
-				AGENDAMENTO, ALTERACAO, CANCELAMENTO, LEMBRETE_24H, LEMBRETE_1H, MANUAL
+				AGENDAMENTO, ALTERACAO, CANCELAMENTO, RESPOSTA_SESSAO, LEMBRETE_24H, LEMBRETE_1H, MANUAL
 			}
 
 			ValueObject NotificacaoIdentificador { String valor }
@@ -181,6 +181,8 @@ BoundedContext comunicacao implements comunicacao {
 				void notificarAgendamento(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, List<UsuarioIdentificador> alunos);
 				void notificarAlteracao(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, List<UsuarioIdentificador> alunos);
 				void notificarCancelamento(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, List<UsuarioIdentificador> alunos);
+				void notificarResposta(String sessaoReferencia, String disciplina, @UsuarioIdentificador monitor, String texto);
+				void notificarInclusaoAluno(String sessaoReferencia, String disciplina, @UsuarioIdentificador aluno);
 			}
 
 			Service NotificacaoServico {

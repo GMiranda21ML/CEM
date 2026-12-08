@@ -30,7 +30,7 @@ public class RespostaSessaoJpa {
 	@NotNull
 	private SituacaoRespostaSessao situacao;
 
-	@Column(name = "SSR_MOTIVO")
+	@Column(name = "SSR_MOTIVO", length = RespostaSessao.MOTIVO_TAMANHO)
 	@Size(max = RespostaSessao.MOTIVO_TAMANHO)
 	private @Nullable String motivo;
 
