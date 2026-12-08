@@ -59,6 +59,7 @@ Enum TIPO_NOTIFICACAO {
   AGENDAMENTO
   ALTERACAO
   CANCELAMENTO
+  RESPOSTA_SESSAO
   LEMBRETE_24H
   LEMBRETE_1H
   MANUAL
@@ -73,9 +74,11 @@ Table NTF_NOTIFICACAO {
   NTF_SESSAO_REFERENCIA varchar(100) [note: 'Identificador da sessão de monitoria, vazio nas notificações manuais']
   NTF_LIDA boolean [not null]
   NTF_CRIADA_EM datetime [not null]
+  NTF_REMETENTE_ID bigint [note: 'Quem enviou manualmente; nulo nas notificações automáticas']
 
   indexes {
     (USR_ID, NTF_LIDA) [note: 'Histórico do destinatário, filtrável por lida/não lida']
     (NTF_SESSAO_REFERENCIA, NTF_TIPO) [note: 'Evita duplicar notificação automática/lembrete da mesma sessão']
+    (NTF_REMETENTE_ID) [note: 'Histórico de notificações enviadas pelo próprio remetente']
   }
 }

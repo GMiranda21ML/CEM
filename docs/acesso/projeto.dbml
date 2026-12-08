@@ -37,6 +37,7 @@ Table USR_USUARIO {
   USR_CURSO varchar(150) [note: 'Nulo para o administrador CEM']
   USR_CAMPUS varchar(150) [note: 'Nulo quando não definido']
   USR_SITUACAO SITUACAO_USUARIO [not null]
+  USR_RECEBER_NOTIFICACAO_EMAIL boolean [not null, note: 'Preferência do próprio usuário: também recebe as notificações por e-mail']
 }
 
 Table CNV_CONVITE {

@@ -13,6 +13,7 @@ import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
 import br.com.cem.dominio.comunicacao.notificacao.spi.IDestinatariosNotificacaoServico;
 import br.com.cem.dominio.comunicacao.notificacao.spi.IMonitorNotificacaoServico;
 import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoRepositorio;
+import br.com.cem.dominio.spi.IEnviadorEmailServico;
 import br.com.cem.dominio.spi.IRelogioServico;
 
 import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
@@ -38,14 +39,17 @@ public final class NotificacaoStepDefinitions {
 	private final IUsuarioRepositorio usuarios = mock(IUsuarioRepositorio.class);
 	private final IDestinatariosNotificacaoServico destinatarios = mock(IDestinatariosNotificacaoServico.class);
 	private final IMonitorNotificacaoServico monitores = mock(IMonitorNotificacaoServico.class);
+	private final IEnviadorEmailServico enviadorEmailServico = mock(IEnviadorEmailServico.class);
 	private final NotificacaoServico servico =
-			new NotificacaoServico(seguranca, repositorio, relogio, usuarios, destinatarios, monitores);
+			new NotificacaoServico(seguranca, repositorio, relogio, usuarios, destinatarios, monitores,
+					enviadorEmailServico);
 
 	private static final LocalDateTime AGORA = LocalDateTime.of(2026, 12, 5, 9, 0);
 	private static final String DOMINIO_PADRAO = "cem.edu.br";
 	private final Map<String, UsuarioIdentificador> destinatarioPorDominio = new HashMap<>();
 
 	private final List<Notificacao> criadas = new ArrayList<>();
+	private final List<Notificacao> notificacoesAlteradas = new ArrayList<>();
 	private RuntimeException excecaoCapturada;
 
 	private String sessaoReferencia;
@@ -54,6 +58,9 @@ public final class NotificacaoStepDefinitions {
 	private List<UsuarioIdentificador> alunosAtuais;
 	private LocalDateTime inicioAtual;
 	private boolean canceladaAtual;
+	private String emailDoDestinatario;
+	private String disciplinaDoProfessor;
+	private List<UsuarioIdentificador> alunosDaDisciplina;
 
 	private Notificacao notificacaoDoUsuario;
 	private Notificacao notificacaoDoOutroUsuario;
@@ -66,6 +73,8 @@ public final class NotificacaoStepDefinitions {
 			criadas.add(notificacao);
 			return notificacao;
 		});
+		when(usuarios.buscarPorIdentificador(any()))
+				.thenReturn(usuarioComEmail(new UsuarioIdentificador("0"), "generico@cem.edu.br", Autorizacao.ALUNO));
 	}
 
 	@Dado("que existe um usuário ativo com o perfil {string}")
@@ -371,6 +380,74 @@ public final class NotificacaoStepDefinitions {
 		for (var notificacao : historico) {
 			assertFalse(notificacao.getLida());
 		}
+	}
+
+	@Quando("o usuário marca todas as próprias notificações como lidas")
+	public void marcar_todas_como_lidas() {
+		doAnswer(chamada -> {
+			notificacoesAlteradas.add(chamada.getArgument(0));
+			return null;
+		}).when(repositorio).alterar(any());
+		servico.marcarTodasComoLidas();
+	}
+
+	@Então("todas as notificações desse usuário passam a constar como lidas")
+	public void verificar_todas_lidas() {
+		assertFalse(notificacoesAlteradas.isEmpty());
+		for (var notificacao : notificacoesAlteradas) {
+			assertTrue(notificacao.getLida());
+		}
+	}
+
+	@Dado("que existe um usuário ativo com o perfil {string} com preferência de receber por e-mail")
+	public void que_existe_usuario_ativo_com_preferencia_email(String papel) {
+		var destinatario = new UsuarioIdentificador(String.valueOf(proximoId++));
+		emailDoDestinatario = "pessoa" + destinatario + "@" + DOMINIO_PADRAO;
+		var usuario = new Usuario(Optional.of(destinatario), "Usuário de teste", new UsuarioEmail(emailDoDestinatario),
+				new UsuarioSenha("Cem@2026!"), Autorizacao.valueOf(papel), null, null, UsuarioSituacao.ATIVO, true);
+		when(usuarios.buscarPorIdentificador(destinatario)).thenReturn(usuario);
+		when(destinatarios.listarAtivosPorPapel(Autorizacao.valueOf(papel))).thenReturn(List.of(destinatario));
+	}
+
+	@Então("o destinatário também recebe um e-mail com o título e o texto da notificação")
+	public void verificar_recebeu_email() {
+		verify(enviadorEmailServico).enviar(emailDoDestinatario, "Aviso importante", "Leia com atenção");
+	}
+
+	@Então("nenhum e-mail é enviado")
+	public void verificar_nenhum_email_enviado() {
+		verifyNoInteractions(enviadorEmailServico);
+	}
+
+	@Dado("que um professor tem uma disciplina com alunos nas sessões")
+	public void preparar_professor_com_disciplina() {
+		var professor = new UsuarioIdentificador(String.valueOf(proximoId++));
+		disciplinaDoProfessor = "Cálculo I";
+		alunosDaDisciplina = List.of(new UsuarioIdentificador(String.valueOf(proximoId++)),
+				new UsuarioIdentificador(String.valueOf(proximoId++)));
+		when(seguranca.possuiAutorizacao(anyString())).thenReturn(false);
+		when(seguranca.possuiAutorizacao(Autorizacao.PROFESSOR.name())).thenReturn(true);
+		autenticarComo(professor, "professor" + professor + "@" + DOMINIO_PADRAO, Autorizacao.PROFESSOR);
+		when(destinatarios.listarGruposDeDisciplina(professor))
+				.thenReturn(List.of(new GrupoDisciplina(disciplinaDoProfessor, alunosDaDisciplina)));
+	}
+
+	@Quando("o professor envia uma notificação manual por disciplina com o título {string} e o texto {string}")
+	public void enviar_manual_por_disciplina(String titulo, String texto) {
+		servico.enviarManualPorDisciplina(disciplinaDoProfessor, titulo, texto);
+	}
+
+	@Então("todos os alunos da disciplina recebem a notificação")
+	public void verificar_alunos_disciplina_recebem() {
+		assertEquals(alunosDaDisciplina.size(), criadas.size());
+		for (var notificacao : criadas) {
+			assertTrue(alunosDaDisciplina.contains(notificacao.getDestinatario()));
+		}
+	}
+
+	@Quando("o professor tenta enviar uma notificação manual por disciplina para uma disciplina que não é sua")
+	public void tentar_enviar_disciplina_errada() {
+		capturar(() -> servico.enviarManualPorDisciplina("Disciplina Inexistente", "Título", "Texto"));
 	}
 
 	private void autorizarComo(String papel) {

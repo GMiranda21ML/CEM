@@ -79,4 +79,6 @@ public interface IDisciplinaRepositorioJpa extends JpaRepository<DisciplinaJpa, 
 	List<ProfessorProjecao> buscarProfessores(Long curso, String instituicao);
 
 	Optional<DisciplinaJpa> findByNomeIgnoreCaseOrCodigoIgnoreCase(String nome, String codigo);
+
+	List<DisciplinaJpa> findByProfessorIdentificador(Long professor);
 }

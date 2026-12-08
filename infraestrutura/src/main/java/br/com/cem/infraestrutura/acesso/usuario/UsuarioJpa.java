@@ -61,11 +61,20 @@ public class UsuarioJpa implements IAgregadoJpa<Usuario> {
 	@NotNull
 	private UsuarioSituacao situacao;
 
+	@Column(name = "USR_RECEBER_NOTIFICACAO_EMAIL")
+	private boolean receberNotificacaoPorEmail;
+
 	protected UsuarioJpa() {
 	}
 
 	public UsuarioJpa(@Nullable Long identificador, String nome, String email, String senha, Autorizacao papel,
 			@Nullable String curso, @Nullable String campus, UsuarioSituacao situacao) {
+		this(identificador, nome, email, senha, papel, curso, campus, situacao, false);
+	}
+
+	public UsuarioJpa(@Nullable Long identificador, String nome, String email, String senha, Autorizacao papel,
+			@Nullable String curso, @Nullable String campus, UsuarioSituacao situacao,
+			boolean receberNotificacaoPorEmail) {
 		this.identificador = identificador;
 		this.nome = nome;
 		this.email = email;
@@ -74,6 +83,7 @@ public class UsuarioJpa implements IAgregadoJpa<Usuario> {
 		this.curso = curso;
 		this.campus = campus;
 		this.situacao = situacao;
+		this.receberNotificacaoPorEmail = receberNotificacaoPorEmail;
 	}
 
 	public @Nullable Long getIdentificador() {
@@ -106,5 +116,9 @@ public class UsuarioJpa implements IAgregadoJpa<Usuario> {
 
 	public UsuarioSituacao getSituacao() {
 		return situacao;
+	}
+
+	public boolean getReceberNotificacaoPorEmail() {
+		return receberNotificacaoPorEmail;
 	}
 }

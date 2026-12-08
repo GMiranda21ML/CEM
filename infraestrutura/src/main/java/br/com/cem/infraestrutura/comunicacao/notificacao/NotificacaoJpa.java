@@ -62,10 +62,15 @@ public class NotificacaoJpa implements IAgregadoJpa<Notificacao> {
 	@NotNull
 	private LocalDateTime criadaEm;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "NTF_REMETENTE_ID")
+	private @Nullable UsuarioJpa remetente;
+
 	protected NotificacaoJpa() {}
 
 	public NotificacaoJpa(@Nullable Long identificador, UsuarioJpa destinatario, TipoNotificacao tipo, String titulo,
-			String texto, @Nullable String sessaoReferencia, boolean lida, LocalDateTime criadaEm) {
+			String texto, @Nullable String sessaoReferencia, boolean lida, LocalDateTime criadaEm,
+			@Nullable UsuarioJpa remetente) {
 		this.identificador = identificador;
 		this.destinatario = destinatario;
 		this.tipo = tipo;
@@ -74,6 +79,7 @@ public class NotificacaoJpa implements IAgregadoJpa<Notificacao> {
 		this.sessaoReferencia = sessaoReferencia;
 		this.lida = lida;
 		this.criadaEm = criadaEm;
+		this.remetente = remetente;
 	}
 
 	public @Nullable Long getIdentificador() {
@@ -106,5 +112,9 @@ public class NotificacaoJpa implements IAgregadoJpa<Notificacao> {
 
 	public LocalDateTime getCriadaEm() {
 		return criadaEm;
+	}
+
+	public @Nullable UsuarioJpa getRemetente() {
+		return remetente;
 	}
 }

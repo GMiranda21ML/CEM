@@ -36,6 +36,9 @@ public class NotificacaoRepositorio
 	@Override
 	protected NotificacaoJpa paraJpa(Notificacao a) {
 		Objects.requireNonNull(a);
+		var remetenteJpa = a.getRemetente()
+				.map(remetente -> usuarioRepositorioJpa.getReferenceById(Long.valueOf(remetente.toString())))
+				.orElse(null);
 		return new NotificacaoJpa(
 				a.getIdentificador().map(this::paraIdentificadorJpa).orElse(null),
 				usuarioRepositorioJpa.getReferenceById(Long.valueOf(a.getDestinatario().toString())),
@@ -44,12 +47,15 @@ public class NotificacaoRepositorio
 				a.getTexto(),
 				a.getSessaoReferencia().orElse(null),
 				a.getLida(),
-				a.getCriadaEm());
+				a.getCriadaEm(),
+				remetenteJpa);
 	}
 
 	@Override
 	protected Notificacao paraAgregado(NotificacaoJpa a) {
 		Objects.requireNonNull(a);
+		var remetente = Optional.ofNullable(a.getRemetente())
+				.map(r -> new UsuarioIdentificador(Objects.requireNonNull(r.getIdentificador()).toString()));
 		return new Notificacao(
 				Optional.of(new NotificacaoIdentificador(Objects.requireNonNull(a.getIdentificador()).toString())),
 				new UsuarioIdentificador(Objects.requireNonNull(a.getDestinatario().getIdentificador()).toString()),
@@ -58,7 +64,8 @@ public class NotificacaoRepositorio
 				a.getTexto(),
 				Optional.ofNullable(a.getSessaoReferencia()),
 				a.getLida(),
-				a.getCriadaEm());
+				a.getCriadaEm(),
+				remetente);
 	}
 
 	@Override

@@ -20,6 +20,7 @@ import dev.sauloaraujo.d5.framework.dominio.spi.ISegurancaServico;
 import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
 
 import org.apache.commons.lang3.Validate;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -341,7 +342,7 @@ public final class SessaoServico
 		}
 	}
 
-	private static String normalizar(String valor) {
+	private static String normalizar(@Nullable String valor) {
 		return valor == null ? "" : valor.strip().toLowerCase(java.util.Locale.ROOT);
 	}
 

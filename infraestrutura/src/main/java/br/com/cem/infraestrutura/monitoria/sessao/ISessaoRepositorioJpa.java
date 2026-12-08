@@ -57,6 +57,10 @@ public interface ISessaoRepositorioJpa extends JpaRepository<SessaoJpa, Long> {
 	List<SessaoJpa> listarPorDisciplina(String disciplina);
 
 	@EntityGraph(attributePaths = {"alunos", "respostas"})
+	@Query("select s from SessaoJpa s where s.monitor.identificador = :monitor and s.cancelada = false")
+	List<SessaoJpa> listarPorMonitor(Long monitor);
+
+	@EntityGraph(attributePaths = {"alunos", "respostas"})
 	@Query("select s from SessaoJpa s where s.cancelada = false and s.inicio between :agora and :limite")
 	List<SessaoJpa> listarFuturas(LocalDateTime agora, LocalDateTime limite);
 
