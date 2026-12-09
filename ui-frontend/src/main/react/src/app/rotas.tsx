@@ -102,8 +102,15 @@ export const rotas = [
           {
             path: 'monitoria/sessao/pesquisa',
             lazy: async () => {
-              const modulo = await import('./monitoria/sessao/AgendaDeReposicao');
-              return { Component: modulo.AgendaDeReposicao, loader: modulo.loader };
+              const modulo = await import('./monitoria/sessao/MinhasSessoes');
+              return { Component: modulo.MinhasSessoes, loader: modulo.loader };
+            },
+          },
+          {
+            path: 'monitoria/disponibilidade/pesquisa',
+            lazy: async () => {
+              const modulo = await import('./monitoria/disponibilidade/MinhaDisponibilidade');
+              return { Component: modulo.MinhaDisponibilidade, loader: modulo.loader };
             },
           },
           {

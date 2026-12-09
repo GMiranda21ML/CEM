@@ -114,7 +114,7 @@ export function App() {
                     <ItemMenu caminho="/monitoria/avaliacao/painel">Avaliar sessões</ItemMenu>
                   )}
                   {autorizacoesDe('disponibilidade')?.incluir && (
-                    <ItemMenu caminho="/monitoria/sessao/pesquisa#disponibilidade">Minha disponibilidade</ItemMenu>
+                    <ItemMenu caminho="/monitoria/disponibilidade/pesquisa">Minha disponibilidade</ItemMenu>
                   )}
                   {autorizacoesDe('falta')?.buscar &&
                     (autorizacoes.includes('ALUNO') || autorizacoes.includes('PROFESSOR')) && (

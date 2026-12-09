@@ -281,6 +281,32 @@ main {
   grid-column: 1 / -1;
 }
 
+.availability-week {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.availability-day {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #f8fafc;
+}
+
+.availability-day h3 {
+  margin: 0 0 12px;
+}
+
+.availability-day .item-card {
+  margin-bottom: 10px;
+}
+
+.availability-day .item-card:last-child {
+  margin-bottom: 0;
+}
+
 .panel {
   background: white;
   border: 1px solid var(--line);
@@ -758,6 +784,10 @@ code {
   .content-grid {
     grid-template-columns: 1fr;
   }
+
+  .availability-week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 660px) {
@@ -770,6 +800,10 @@ code {
   }
 
   .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .availability-week {
     grid-template-columns: 1fr;
   }
 

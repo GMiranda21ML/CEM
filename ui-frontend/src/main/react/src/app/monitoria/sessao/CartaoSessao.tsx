@@ -9,11 +9,13 @@ export function CartaoSessao({
   contexto,
   faltas,
   coordenador = false,
+  cursosDaDisciplina,
 }: {
   sessao: SessaoProjecao;
   contexto: Contexto;
   faltas: Falta[];
   coordenador?: boolean;
+  cursosDaDisciplina: string[];
 }) {
   const { data: detalhe } = useQuery(consultaSessao(sessao.identificador));
   const formulario = useForm<{ observacao: string }>({ defaultValues: { observacao: '' } });
@@ -42,14 +44,13 @@ export function CartaoSessao({
   const semResposta = respostas.filter((r) => r.situacao === 'SEM_RESPOSTA').length;
   const minhaResposta = respostas.find((r) => r.aluno === contexto.usuario);
   const monitor = sessao.monitor === contexto.usuario;
-  const cursoMonitor = contexto.pessoas.find((p) => p.identificador === sessao.monitor)?.curso;
   const convidados = detalhe
     ? contexto.pessoas.filter(
         (p) =>
           p.papel === 'ALUNO' &&
           p.identificador !== sessao.monitor &&
           !detalhe.agregado.alunos.includes(p.identificador) &&
-          (!cursoMonitor || (p.curso ?? '').trim().toLowerCase() === (cursoMonitor ?? '').trim().toLowerCase()),
+          cursosDaDisciplina.some((curso) => curso && (p.curso ?? '').trim().toLocaleLowerCase('pt-BR') === curso.trim().toLocaleLowerCase('pt-BR')),
       )
     : [];
   return (
@@ -97,7 +98,6 @@ export function CartaoSessao({
             <label>Campus<select {...dadosSessaoForm.register('campus', { required: true })}>{contexto.campus.map((c) => <option key={c.identificador} value={c.identificador}>{c.nome}</option>)}</select></label>
             <label>Sala<input maxLength={100} {...dadosSessaoForm.register('sala', { required: true })} /></label>
             <button className="button button-small" disabled={acao.isPending}>Salvar dados da sessão</button>
-            <button className="button button-danger button-small" type="button" disabled={acao.isPending} onClick={() => acao.mutate({ caminho: `monitoria/sessao/${sessao.identificador}/excluir` })}>Excluir sessão</button>
           </form>}
         </div>
       )}

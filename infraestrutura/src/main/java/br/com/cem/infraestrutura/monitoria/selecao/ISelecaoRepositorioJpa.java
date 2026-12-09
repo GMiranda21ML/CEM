@@ -51,7 +51,7 @@ where (:coordenador = true
 	@Query(
 """
 select new br.com.cem.aplicacao.monitoria.selecao.DisciplinaProfessorProjecao(
- d.identificador, d.codigo, d.nome, c.nome)
+ d.identificador, d.codigo, d.nome, c.nome, c.sigla)
 from DisciplinaJpa d join d.curso c
 where d.professor.identificador = :professor
 order by lower(d.nome)
@@ -60,7 +60,7 @@ order by lower(d.nome)
 
 	@Query("""
 	select distinct new br.com.cem.aplicacao.monitoria.selecao.DisciplinaProfessorProjecao(
-	 d.identificador, d.codigo, d.nome, c.nome)
+	 d.identificador, d.codigo, d.nome, c.nome, c.sigla)
 	from DisciplinaJpa d join d.curso c
 	where (:coordenador = true and lower(substring(:email, locate('@', :email) + 1)) = lower(d.instituicao))
 	 or (:professor = true and d.professor.identificador = :usuario)

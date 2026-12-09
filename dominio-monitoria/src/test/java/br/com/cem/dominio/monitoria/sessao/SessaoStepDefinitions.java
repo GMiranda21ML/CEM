@@ -7,6 +7,9 @@ import br.com.cem.dominio.Autorizacao;
 import br.com.cem.dominio.acesso.campus.Campus;
 import br.com.cem.dominio.acesso.campus.CampusIdentificador;
 import br.com.cem.dominio.acesso.campus.spi.ICampusRepositorio;
+import br.com.cem.dominio.acesso.curso.Curso;
+import br.com.cem.dominio.acesso.curso.CursoIdentificador;
+import br.com.cem.dominio.acesso.curso.spi.ICursoRepositorio;
 import br.com.cem.dominio.acesso.usuario.*;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
 import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoSessaoServico;
@@ -22,7 +25,9 @@ import io.cucumber.java.pt.Então;
 import io.cucumber.java.pt.Quando;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Map;
 import java.util.Optional;
 
@@ -34,6 +39,7 @@ public final class SessaoStepDefinitions {
 	private static final UsuarioIdentificador ALUNO = new UsuarioIdentificador("2");
 	private static final UsuarioIdentificador OUTRO_ALUNO = new UsuarioIdentificador("4");
 	private static final UsuarioIdentificador PROFESSOR = new UsuarioIdentificador("3");
+	private static final UsuarioIdentificador COORDENADOR = new UsuarioIdentificador("5");
 	private static final CampusIdentificador CAMPUS = new CampusIdentificador("1");
 	private static final LocalDateTime AGORA = LocalDateTime.of(2026, 11, 13, 9, 0);
 	private final ISegurancaServico seguranca = mock(ISegurancaServico.class);
@@ -44,10 +50,13 @@ public final class SessaoStepDefinitions {
 	private final IRelogioServico relogio = mock(IRelogioServico.class);
 	private final INotificacaoSessaoServico notificacaoServico = mock(INotificacaoSessaoServico.class);
 	private final IDisciplinaRepositorio disciplinas = mock(IDisciplinaRepositorio.class);
+	private final ICursoRepositorio cursos = mock(ICursoRepositorio.class);
 	private final ICandidaturaRepositorio candidaturas = mock(ICandidaturaRepositorio.class);
+	private final Map<UsuarioIdentificador, String> cursosUsuarios = new HashMap<>();
 	private final SessaoServico servico =
-			new SessaoServico(seguranca, repositorio, usuarios, campi, email, relogio, notificacaoServico,
-					disciplinas, candidaturas);
+			new SessaoServico(seguranca, repositorio, usuarios, campi,
+					List.of(new EmailSessaoObservador(email, usuarios), new NotificacaoSessaoObservador(notificacaoServico)),
+					relogio, disciplinas, cursos, candidaturas);
 	private final SessaoIdentificador identificador = new SessaoIdentificador("1");
 	private Sessao sessao;
 	private RuntimeException excecaoCapturada;
@@ -73,7 +82,12 @@ public final class SessaoStepDefinitions {
 		doAnswer(chamada -> { sessao = chamada.getArgument(0); return null; }).when(repositorio).alterar(any());
 		var disciplina = mock(br.com.cem.dominio.acesso.disciplina.Disciplina.class);
 		when(disciplina.getIdentificador()).thenReturn(java.util.Optional.of(new br.com.cem.dominio.acesso.disciplina.DisciplinaIdentificador("1")));
+		when(disciplina.getCurso()).thenReturn(new CursoIdentificador("1"));
 		when(disciplinas.buscarPorNomeOuCodigo(any())).thenReturn(disciplina);
+		Curso curso = mock(Curso.class);
+		when(curso.getNome()).thenReturn("Computação");
+		when(curso.getSigla()).thenReturn("CC");
+		when(cursos.buscarPorIdentificador(any())).thenReturn(curso);
 		when(candidaturas.ehMonitorAtivo(any(), any(), any())).thenReturn(true);
 		when(candidaturas.ehMonitorEmAlgumaDisciplina(any(), any())).thenReturn(true);
 	}
@@ -82,9 +96,10 @@ public final class SessaoStepDefinitions {
 		Usuario usuario = mock(Usuario.class);
 		when(usuario.getIdentificador()).thenReturn(Optional.of(id));
 		when(usuario.getEmailInstitucional()).thenReturn(new UsuarioEmail(emailDe(id)));
-		when(usuario.getPapel()).thenReturn(id.equals(PROFESSOR) ? Autorizacao.PROFESSOR : Autorizacao.ALUNO);
+		when(usuario.getPapel()).thenReturn(id.equals(PROFESSOR) ? Autorizacao.PROFESSOR
+				: id.equals(COORDENADOR) ? Autorizacao.COORDENADOR : Autorizacao.ALUNO);
 		when(usuario.getSituacao()).thenReturn(UsuarioSituacao.ATIVO);
-		when(usuario.getCurso()).thenReturn("Computação");
+		when(usuario.getCurso()).thenAnswer(chamada -> cursosUsuarios.getOrDefault(id, "Computação"));
 		return usuario;
 	}
 
@@ -126,6 +141,19 @@ public final class SessaoStepDefinitions {
 	public void cadastroRecusado() { assertInstanceOf(NaoAutorizadoExcecao.class, excecaoCapturada); verify(repositorio, never()).incluir(any()); }
 	@Quando("o monitor cancela sua sessão") public void cancelar() { servico.cancelar(identificador); }
 	@Então("a sessão permanece cadastrada e cancelada") public void cancelada() { assertEquals(Optional.of(identificador), sessao.getIdentificador()); assertTrue(sessao.getCancelada()); verify(repositorio, never()).excluir(any()); }
+	@Quando("um observador extra acompanha o cancelamento da sessão")
+	public void adicionarObservadorExtra() {
+		servico.adicionarObservador(new ISessaoObservador() {
+			@Override
+			public void sessaoCancelada(Sessao cancelada) {
+				observadorExtraAvisado = cancelada.getCancelada();
+			}
+		});
+		servico.cancelar(identificador);
+	}
+	private boolean observadorExtraAvisado;
+	@Então("o observador extra recebe o evento de cancelamento")
+	public void observadorExtraRecebeEvento() { assertTrue(observadorExtraAvisado); }
 
 	@Quando("o monitor registra uma nova sessão")
 	public void registrarSessao() { sessao = new Sessao(Optional.empty(), "Cálculo I", PROFESSOR, MONITOR, CAMPUS, "Sala 1", List.of(ALUNO), AGORA.plusDays(1), AGORA.plusDays(1).plusHours(1), false); sessao = servico.registrar(sessao); }
@@ -166,5 +194,35 @@ public final class SessaoStepDefinitions {
 		} catch (RuntimeException excecao) {
 			excecaoCapturada = excecao;
 		}
+	}
+
+	@Quando("um aluno de outro curso tenta registrar uma sessão")
+	public void alunoDeOutroCurso() {
+		cursosUsuarios.put(ALUNO, "Matemática");
+		try {
+			registrarSessao();
+		} catch (RuntimeException excecao) {
+			excecaoCapturada = excecao;
+		}
+	}
+
+	@Então("o aluno não é incluído na sessão")
+	public void alunoNaoIncluido() {
+		assertNotNull(excecaoCapturada);
+		verify(repositorio, never()).incluir(any());
+	}
+
+	@Quando("o coordenador inclui aluno e remarca a sessão")
+	public void coordenadorGerenciaSessao() {
+		usuarioAtual = COORDENADOR;
+		when(seguranca.possuiAutorizacao(Autorizacao.COORDENADOR.name())).thenReturn(true);
+		servico.adicionarAluno(identificador, OUTRO_ALUNO);
+		servico.remarcar(identificador, AGORA.plusDays(2), AGORA.plusDays(2).plusHours(1));
+	}
+
+	@Então("o aluno é incluído e o novo horário é aplicado")
+	public void coordenadorAlterouSessao() {
+		assertTrue(sessao.getAlunos().contains(OUTRO_ALUNO));
+		assertEquals(AGORA.plusDays(2), sessao.getInicio());
 	}
 }

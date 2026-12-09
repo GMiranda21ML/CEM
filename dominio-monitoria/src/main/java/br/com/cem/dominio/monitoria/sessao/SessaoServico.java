@@ -2,17 +2,17 @@ package br.com.cem.dominio.monitoria.sessao;
 
 import br.com.cem.dominio.Autorizacao;
 import br.com.cem.dominio.acesso.campus.spi.ICampusRepositorio;
+import br.com.cem.dominio.acesso.curso.Curso;
+import br.com.cem.dominio.acesso.curso.spi.ICursoRepositorio;
 import br.com.cem.dominio.acesso.disciplina.spi.IDisciplinaRepositorio;
 import br.com.cem.dominio.acesso.usuario.Usuario;
 import br.com.cem.dominio.acesso.usuario.UsuarioEmail;
 import br.com.cem.dominio.acesso.usuario.UsuarioIdentificador;
 import br.com.cem.dominio.acesso.usuario.UsuarioSituacao;
 import br.com.cem.dominio.acesso.usuario.spi.IUsuarioRepositorio;
-import br.com.cem.dominio.comunicacao.notificacao.spi.INotificacaoSessaoServico;
 import br.com.cem.dominio.monitoria.candidatura.spi.ICandidaturaRepositorio;
 import br.com.cem.dominio.monitoria.selecao.Selecao;
 import br.com.cem.dominio.monitoria.sessao.spi.ISessaoRepositorio;
-import br.com.cem.dominio.spi.IEnviadorEmailServico;
 import br.com.cem.dominio.spi.IRelogioServico;
 
 import dev.sauloaraujo.d5.framework.dominio.impl.AgregadoServicoAbstrato;
@@ -22,8 +22,11 @@ import dev.sauloaraujo.d5.framework.dominio.spi.NaoAutorizadoExcecao;
 import org.apache.commons.lang3.Validate;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 public final class SessaoServico
 		extends AgregadoServicoAbstrato<SessaoIdentificador, Sessao, SessaoAutorizacoes> {
@@ -31,25 +34,24 @@ public final class SessaoServico
 			"Não existe sessão com o identificador %s";
 	public static final String IDENTIFICADOR_EXISTENTE_MODELO =
 			"Já existe sessão com o identificador %s";
-	private static final String ASSUNTO_SESSAO = "Sessão de monitoria atualizada";
 	private final ISessaoRepositorio repositorio;
 	private final IUsuarioRepositorio usuarioRepositorio;
 	private final ICampusRepositorio campusRepositorio;
-	private final IEnviadorEmailServico enviadorEmail;
 	private final IRelogioServico relogio;
-	private final INotificacaoSessaoServico notificacaoServico;
 	private final IDisciplinaRepositorio disciplinaRepositorio;
+	private final ICursoRepositorio cursoRepositorio;
 	private final ICandidaturaRepositorio candidaturaRepositorio;
+	private final CopyOnWriteArrayList<ISessaoObservador> observadores = new CopyOnWriteArrayList<>();
 
 	public SessaoServico(
 			ISegurancaServico seguranca,
 			ISessaoRepositorio repositorio,
 			IUsuarioRepositorio usuarioRepositorio,
 			ICampusRepositorio campusRepositorio,
-			IEnviadorEmailServico enviadorEmail,
+			Collection<ISessaoObservador> observadores,
 			IRelogioServico relogio,
-			INotificacaoSessaoServico notificacaoServico,
 			IDisciplinaRepositorio disciplinaRepositorio,
+			ICursoRepositorio cursoRepositorio,
 			ICandidaturaRepositorio candidaturaRepositorio) {
 		super(
 				seguranca,
@@ -59,11 +61,24 @@ public final class SessaoServico
 		this.repositorio = Objects.requireNonNull(repositorio);
 		this.usuarioRepositorio = Objects.requireNonNull(usuarioRepositorio);
 		this.campusRepositorio = Objects.requireNonNull(campusRepositorio);
-		this.enviadorEmail = Objects.requireNonNull(enviadorEmail);
+		this.observadores.addAll(Objects.requireNonNull(observadores));
 		this.relogio = Objects.requireNonNull(relogio);
-		this.notificacaoServico = Objects.requireNonNull(notificacaoServico);
 		this.disciplinaRepositorio = Objects.requireNonNull(disciplinaRepositorio);
+		this.cursoRepositorio = Objects.requireNonNull(cursoRepositorio);
 		this.candidaturaRepositorio = Objects.requireNonNull(candidaturaRepositorio);
+	}
+
+	public void adicionarObservador(ISessaoObservador observador) {
+		observadores.addIfAbsent(Objects.requireNonNull(observador));
+	}
+
+	public void removerObservador(ISessaoObservador observador) {
+		observadores.remove(Objects.requireNonNull(observador));
+	}
+
+	private void publicar(Consumer<ISessaoObservador> evento) {
+		Objects.requireNonNull(evento);
+		observadores.forEach(evento);
 	}
 
 	@Override
@@ -133,7 +148,9 @@ public final class SessaoServico
 				monitor.getPapel() == Autorizacao.ALUNO
 						&& monitor.getSituacao() == UsuarioSituacao.ATIVO,
 				"Monitor inválido ou inativo");
-		Validate.notBlank(monitor.getCurso(), "O monitor deve possuir curso cadastrado");
+		var disciplina = disciplinaRepositorio.buscarPorNomeOuCodigo(sessao.getDisciplina());
+		Curso cursoDisciplina = cursoRepositorio.buscarPorIdentificador(disciplina.getCurso());
+		Validate.isTrue(ehDoCurso(monitor.getCurso(), cursoDisciplina), "Monitor não pertence ao curso da disciplina");
 		Validate.isTrue(sessao.getInicio().isAfter(relogio.agora()), "A sessão deve começar no futuro");
 		for (UsuarioIdentificador alunoId : sessao.getAlunos()) {
 			Usuario aluno = usuarioRepositorio.buscarPorIdentificador(alunoId);
@@ -142,15 +159,14 @@ public final class SessaoServico
 							&& aluno.getSituacao() == UsuarioSituacao.ATIVO,
 					"Participante inválido ou inativo");
 			Validate.isTrue(
-					Objects.equals(normalizar(monitor.getCurso()), normalizar(aluno.getCurso()))
+						ehDoCurso(aluno.getCurso(), cursoDisciplina)
 							&& !alunoId.equals(sessao.getMonitor()),
-					"O aluno deve pertencer ao curso do monitor da sessão");
+				"O aluno deve pertencer ao curso da disciplina");
 			Validate.validState(
 					!repositorio.conflita(
 							sessao.getMonitor(), alunoId, sessao.getInicio(), sessao.getFim(), ignorada),
 					"Conflito na agenda");
 		}
-		var disciplina = disciplinaRepositorio.buscarPorNomeOuCodigo(sessao.getDisciplina());
 		if (!candidaturaRepositorio.ehMonitorAtivo(
 				sessao.getMonitor(),
 				disciplina.getIdentificador().orElseThrow(),
@@ -170,9 +186,7 @@ public final class SessaoServico
 				"O monitor só pode registrar as próprias sessões");
 		validarInclusao(sessao);
 		var cadastrada = repositorio.incluir(sessao);
-		notificarParticipantes(cadastrada, "Uma sessão foi marcada para você.");
-		notificacaoServico.notificarAgendamento(cadastrada.getIdentificador().orElseThrow().toString(),
-				cadastrada.getDisciplina(), cadastrada.getMonitor(), cadastrada.getAlunos());
+		publicar(observador -> observador.sessaoRegistrada(cadastrada));
 		return cadastrada;
 	}
 
@@ -182,25 +196,26 @@ public final class SessaoServico
 		validarAutorizacao(Optional.of(id), SessaoAutorizacoes::getAdicionarAluno);
 		validarExistencia(id);
 		Sessao sessao = repositorio.buscarPorIdentificador(id);
-		Validate.isTrue(sessao.getMonitor().equals(usuarioAtual()), "Somente o monitor gerencia os convidados");
+		Validate.isTrue(papel(Autorizacao.COORDENADOR) || sessao.getMonitor().equals(usuarioAtual()),
+				"Somente monitor ou coordenador gerencia os convidados");
 		Validate.validState(!sessao.getCancelada(), "Sessão cancelada não aceita novos alunos");
 		Validate.validState(relogio.agora().isBefore(sessao.getInicio()), "A sessão já começou");
-		Usuario monitor = usuarioRepositorio.buscarPorIdentificador(sessao.getMonitor());
 		Usuario aluno = usuarioRepositorio.buscarPorIdentificador(alunoId);
+		Curso cursoDisciplina = cursoRepositorio.buscarPorIdentificador(
+				disciplinaRepositorio.buscarPorNomeOuCodigo(sessao.getDisciplina()).getCurso());
 		Validate.isTrue(
 				aluno.getPapel() == Autorizacao.ALUNO
 						&& aluno.getSituacao() == UsuarioSituacao.ATIVO
-						&& Objects.equals(normalizar(monitor.getCurso()), normalizar(aluno.getCurso()))
+						&& ehDoCurso(aluno.getCurso(), cursoDisciplina)
 						&& !alunoId.equals(sessao.getMonitor()),
-				"O aluno não pertence ao curso do monitor da sessão");
+				"O aluno não pertence ao curso da disciplina");
 		Validate.validState(
 				!repositorio.conflita(
 						sessao.getMonitor(), alunoId, sessao.getInicio(), sessao.getFim(), Optional.of(id)),
 				"Conflito na agenda do aluno");
 		Sessao atualizada = sessao.adicionarAluno(alunoId);
 		repositorio.alterar(atualizada);
-		notificar(aluno, atualizada, "Você foi incluído em uma sessão de monitoria.");
-		notificacaoServico.notificarInclusaoAluno(id.toString(), atualizada.getDisciplina(), alunoId);
+		publicar(observador -> observador.alunoIncluido(atualizada, alunoId));
 		return atualizada;
 	}
 
@@ -245,10 +260,7 @@ public final class SessaoServico
 				inicio -> Validate.isTrue(inicio.isAfter(relogio.agora()), "A sugestão deve estar no futuro"));
 		var atualizada = sessao.responder(resposta, relogio.agora());
 		repositorio.alterar(atualizada);
-		var detalhe = resposta.getSituacao().name()
-				+ resposta.getMotivo().map(m -> "; motivo: " + m).orElse("")
-				+ resposta.getInicioSugerido().map(h -> "; horário sugerido: " + h).orElse("");
-		notificacaoServico.notificarResposta(id.toString(), sessao.getDisciplina(), sessao.getMonitor(), detalhe);
+		publicar(observador -> observador.respostaRecebida(atualizada, resposta));
 		return atualizada;
 	}
 
@@ -260,20 +272,14 @@ public final class SessaoServico
 		validarAutorizacao(Optional.of(id), SessaoAutorizacoes::getRemarcar);
 		validarExistencia(id);
 		var sessao = repositorio.buscarPorIdentificador(id);
-		Validate.isTrue(
-				sessao.getMonitor().equals(usuarioAtual()),
-				"Somente o monitor pode remarcar a sessão");
+		Validate.isTrue(papel(Autorizacao.COORDENADOR) || sessao.getMonitor().equals(usuarioAtual()),
+				"Somente monitor ou coordenador pode remarcar a sessão");
 		Validate.validState(!sessao.getCancelada(), "Sessão cancelada não pode ser remarcada");
 		Validate.isTrue(novoInicio.isAfter(relogio.agora()), "O novo horário precisa estar no futuro");
 		validarConflitos(sessao, novoInicio, novoFim, Optional.of(id));
 		var remarcada = sessao.remarcar(novoInicio, novoFim);
 		repositorio.alterar(remarcada);
-		notificarParticipantes(remarcada, "O horário da sessão foi remarcado.");
-		notificacaoServico.notificarAlteracao(
-				remarcada.getIdentificador().orElseThrow().toString(),
-				remarcada.getDisciplina(),
-				remarcada.getMonitor(),
-				remarcada.getAlunos());
+		publicar(observador -> observador.sessaoRemarcada(remarcada));
 		return remarcada;
 	}
 
@@ -283,7 +289,8 @@ public final class SessaoServico
 		validarAutorizacao(Optional.of(id), SessaoAutorizacoes::getRemarcar);
 		validarExistencia(id);
 		var sessao = repositorio.buscarPorIdentificador(id);
-		Validate.isTrue(sessao.getMonitor().equals(usuarioAtual()), "Somente o monitor pode remarcar a sessão");
+		Validate.isTrue(papel(Autorizacao.COORDENADOR) || sessao.getMonitor().equals(usuarioAtual()),
+				"Somente monitor ou coordenador pode remarcar a sessão");
 		Validate.validState(!sessao.getCancelada(), "Sessão cancelada não pode ser remarcada");
 		var resposta =
 				sessao.getRespostas().stream()
@@ -299,9 +306,7 @@ public final class SessaoServico
 		validarConflitos(sessao, novoInicio, novoFim, Optional.of(id));
 		var remarcada = sessao.remarcar(novoInicio, novoFim);
 		repositorio.alterar(remarcada);
-		notificarParticipantes(remarcada, "O horário da sessão foi remarcado.");
-		notificacaoServico.notificarAlteracao(remarcada.getIdentificador().orElseThrow().toString(),
-				remarcada.getDisciplina(), remarcada.getMonitor(), remarcada.getAlunos());
+		publicar(observador -> observador.sessaoRemarcada(remarcada));
 		return remarcada;
 	}
 
@@ -317,32 +322,10 @@ public final class SessaoServico
 		}
 	}
 
-	private void notificarParticipantes(Sessao sessao, String mensagem) {
-		for (UsuarioIdentificador alunoId : sessao.getAlunos()) {
-			notificar(usuarioRepositorio.buscarPorIdentificador(alunoId), sessao, mensagem);
-		}
-	}
-
-	private void notificar(Usuario usuario, Sessao sessao, String mensagem) {
-		try {
-			enviadorEmail.enviar(
-				usuario.getEmailInstitucional().toString(),
-				ASSUNTO_SESSAO,
-				"Disciplina: "
-						+ sessao.getDisciplina()
-						+ "\nInício: "
-						+ sessao.getInicio()
-						+ "\nFim: "
-						+ sessao.getFim()
-						+ "\n"
-						+ mensagem);
-		} catch (RuntimeException falhaDeEmail) {
-			// Uma falha de e-mail não deve desfazer o registro ou a atualização da sessão.
-		}
-	}
-
-	private static String normalizar(String valor) {
-		return valor == null ? "" : valor.strip().toLowerCase(java.util.Locale.ROOT);
+	private static boolean ehDoCurso(String cursoUsuario, Curso curso) {
+		return cursoUsuario != null
+				&& (cursoUsuario.strip().equalsIgnoreCase(curso.getNome().strip())
+						|| cursoUsuario.strip().equalsIgnoreCase(curso.getSigla().strip()));
 	}
 
 	public void cancelar(SessaoIdentificador id) {
@@ -351,9 +334,9 @@ public final class SessaoServico
 		validarExistencia(id);
 		var sessao = repositorio.buscarPorIdentificador(id);
 		repositorio.bloquearAgenda(sessao.getMonitor());
-		repositorio.alterar(sessao.cancelar());
-		notificacaoServico.notificarCancelamento(id.toString(), sessao.getDisciplina(), sessao.getMonitor(),
-				sessao.getAlunos());
+		var cancelada = sessao.cancelar();
+		repositorio.alterar(cancelada);
+		publicar(observador -> observador.sessaoCancelada(cancelada));
 	}
 
 	@Override

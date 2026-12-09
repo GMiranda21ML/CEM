@@ -7,8 +7,7 @@ ContextMap {
 
 	monitoria Downstream-Upstream compartilhado
 	monitoria Downstream-Upstream acesso
-	// A sessão avisa o NotificacaoSessaoServico (F004) quando é agendada, remarcada ou
-	// cancelada; comunicacao não depende de monitoria, só o contrário.
+	// SessaoObservador encaminha os eventos à comunicação; comunicacao não depende de monitoria.
 	monitoria Downstream-Upstream comunicacao
 }
 
@@ -96,6 +95,14 @@ BoundedContext monitoria implements monitoria {
 				@Sessao remarcar(@SessaoIdentificador sessao, DateTime inicio, DateTime fim);
 				@Sessao remarcarParaSugestao(@SessaoIdentificador sessao, @UsuarioIdentificador aluno);
 				void cancelar(@SessaoIdentificador identificador);
+			}
+			// Observer: SessaoServico publica os eventos do ciclo de vida para observadores independentes.
+			Service SessaoObservador {
+				void sessaoRegistrada(@Sessao sessao);
+				void alunoIncluido(@Sessao sessao, @UsuarioIdentificador aluno);
+				void respostaRecebida(@Sessao sessao, @RespostaSessao resposta);
+				void sessaoRemarcada(@Sessao sessao);
+				void sessaoCancelada(@Sessao sessao);
 			}
 		}
 		Aggregate Disponibilidade {

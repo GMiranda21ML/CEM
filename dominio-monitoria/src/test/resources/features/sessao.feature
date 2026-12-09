@@ -19,6 +19,11 @@ Funcionalidade: Agenda e registro de sessões
     Então a sessão permanece cadastrada e cancelada
 
   @F008 @RN001
+  Cenário: Observador extra recebe cancelamento da sessão
+    Quando um observador extra acompanha o cancelamento da sessão
+    Então o observador extra recebe o evento de cancelamento
+
+  @F008 @RN001
   Cenário: Monitor cria a própria sessão
     Quando o monitor registra uma nova sessão
     Então a sessão é cadastrada com participantes sem resposta
@@ -27,6 +32,16 @@ Funcionalidade: Agenda e registro de sessões
   Cenário: Aluno sem candidatura aprovada não registra sessão
     Quando um aluno sem candidatura aprovada tenta registrar uma sessão
     Então o cadastro da sessão é recusado
+
+  @F008 @RN003
+  Cenário: Aluno de outro curso não pode ser convidado para a sessão
+    Quando um aluno de outro curso tenta registrar uma sessão
+    Então o aluno não é incluído na sessão
+
+  @F008 @RN001
+  Cenário: Coordenador gerencia convidados e remarcação
+    Quando o coordenador inclui aluno e remarca a sessão
+    Então o aluno é incluído e o novo horário é aplicado
 
   @F008 @RN004
   Cenário: Aluno incluído recebe convite sem resposta

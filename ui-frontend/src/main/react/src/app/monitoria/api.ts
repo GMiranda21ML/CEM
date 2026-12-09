@@ -102,6 +102,7 @@ export interface DisciplinaProfessor {
   codigo: string;
   nome: string;
   cursoNome: string;
+  cursoSigla?: string;
 }
 
 export type SelecaoSituacao = 'ABERTA' | 'ENCERRADA';
