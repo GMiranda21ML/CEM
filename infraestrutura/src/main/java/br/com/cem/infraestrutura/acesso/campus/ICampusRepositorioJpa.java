@@ -19,8 +19,16 @@ public interface ICampusRepositorioJpa extends JpaRepository<CampusJpa, Long> {
 			""")
 	boolean existePorNome(String nome, String instituicao, @Nullable Long identificadorIgnorado);
 
-	@Query("""
-			select new br.com.cem.aplicacao.acesso.campus.CampusProjecao(c.identificador, c.instituicao, c.nome, c.endereco, c.situacao)
+	@Query(value = """
+			select new br.com.cem.aplicacao.acesso.campus.CampusProjecao(c.identificador, c.instituicao, c.nome, c.endereco, c.situacao, count(d))
+			  from CampusJpa c
+			  left join DisponibilidadeJpa d on d.campus = c
+			 where c.instituicao = :instituicao
+			   and (:nome is null or lower(c.nome) like :nome escape '\\')
+			   and (:situacao is null or c.situacao = :situacao)
+			 group by c.identificador, c.instituicao, c.nome, c.endereco, c.situacao
+			""", countQuery = """
+			select count(c)
 			  from CampusJpa c
 			 where c.instituicao = :instituicao
 			   and (:nome is null or lower(c.nome) like :nome escape '\\')

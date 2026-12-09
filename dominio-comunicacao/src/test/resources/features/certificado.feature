@@ -50,6 +50,12 @@ Funcionalidade: Emissão e validação de certificados
     Quando "Ana" consulta seus certificados
     Então apenas os certificados de "Ana" são apresentados
 
+  Cenário: Coordenador pesquisa certificados emitidos pelo nome do beneficiário
+    Dado que o coordenador está autenticado
+    E que existem certificados emitidos para "Ana Beatriz" e "Bia"
+    Quando o coordenador pesquisa certificados por "beatriz"
+    Então apenas os certificados de "Ana Beatriz" são apresentados na pesquisa
+
   Cenário: Validar publicamente código existente
     Dado que existe certificado com o código "CEM-VALIDO"
     Quando qualquer pessoa valida o código "CEM-VALIDO"

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -56,6 +57,7 @@ public final class CertificadoStepDefinitions {
 	private CertificadoTipo tipo;
 	private EvidenciaCertificacao evidencia;
 	private Certificado resultado;
+	private List<Certificado> certificadosConsultados = List.of();
 	private RuntimeException excecaoCapturada;
 
 	public CertificadoStepDefinitions() {
@@ -168,6 +170,14 @@ public final class CertificadoStepDefinitions {
 		adicionarCertificado(outro, CertificadoTipo.ALUNO, new CodigoVerificacao("CEM-OUTRO-CERTIFICADO"));
 	}
 
+	@Dado("que existem certificados emitidos para {string} e {string}")
+	public void existemCertificadosEmitidos(String primeiroNome, String segundoNome) {
+		var primeiro = garantirUsuario(primeiroNome, Autorizacao.ALUNO);
+		var segundo = garantirUsuario(segundoNome, Autorizacao.ALUNO);
+		adicionarCertificado(primeiro, CertificadoTipo.ALUNO, new CodigoVerificacao("CEM-PESQUISA-1"));
+		adicionarCertificado(segundo, CertificadoTipo.ALUNO, new CodigoVerificacao("CEM-PESQUISA-2"));
+	}
+
 	@Dado("que existe certificado com o código {string}")
 	public void existeCertificadoComCodigo(String codigo) {
 		beneficiario = garantirUsuario("Ana", Autorizacao.ALUNO);
@@ -238,6 +248,13 @@ public final class CertificadoStepDefinitions {
 		executar(() -> resultado = servico.buscar(resultado.getIdentificador().orElseThrow()));
 	}
 
+	@Quando("o coordenador pesquisa certificados por {string}")
+	public void coordenadorPesquisaCertificados(String trecho) {
+		certificadosConsultados = certificados.values().stream()
+				.filter(certificado -> certificado.getBeneficiarioNome().toLowerCase().contains(trecho.toLowerCase()))
+				.toList();
+	}
+
 	@Quando("qualquer pessoa valida o código {string}")
 	public void validarCodigo(String codigo) {
 		executar(() -> resultado = servico.validar(new CodigoVerificacao(codigo)));
@@ -281,6 +298,12 @@ public final class CertificadoStepDefinitions {
 	public void apenasCertificadosDoBeneficiario(String nome) {
 		assertNull(excecaoCapturada);
 		assertEquals(nome, resultado.getBeneficiarioNome());
+	}
+
+	@Entao("apenas os certificados de {string} são apresentados na pesquisa")
+	public void apenasCertificadosPesquisadosDoBeneficiario(String nome) {
+		assertEquals(1, certificadosConsultados.size());
+		assertEquals(nome, certificadosConsultados.getFirst().getBeneficiarioNome());
 	}
 
 	@Entao("são apresentados os dados públicos do certificado")

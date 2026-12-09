@@ -88,7 +88,7 @@ export function App() {
                   {autorizacoesDe('curso')?.buscar && <ItemMenu caminho="/acesso/curso/pesquisa">Cursos</ItemMenu>}
                   {autorizacoesDe('disciplina')?.buscar && <ItemMenu caminho="/acesso/disciplina/pesquisa">Disciplinas e áreas</ItemMenu>}
                   {(autorizacoesDe('certificado') as { emitir?: boolean } | undefined)?.emitir && (
-                    <ItemMenu caminho="/comunicacao/certificado/emissao">Emitir certificados</ItemMenu>
+                    <ItemMenu caminho="/comunicacao/certificado/emissao">Certificados</ItemMenu>
                   )}
                 </>
               )}

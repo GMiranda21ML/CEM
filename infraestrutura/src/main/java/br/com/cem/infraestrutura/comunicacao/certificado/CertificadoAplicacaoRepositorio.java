@@ -45,9 +45,10 @@ public class CertificadoAplicacaoRepositorio
 
 	private Page<CertificadoProjecao> pesquisar(CertificadoConsulta consulta, @Nullable Long beneficiario,
 			Pageable pageable) {
+		var beneficiarioNome = paraLike(consulta.getBeneficiarioNome());
 		var tipo = consulta.getTipo().orElse(null);
 		var disciplina = consulta.getDisciplina().map(Object::toString).orElse(null);
-		return repositorioJpa.pesquisar(beneficiario, tipo, disciplina, pageable);
+		return repositorioJpa.pesquisar(beneficiario, beneficiarioNome, tipo, disciplina, pageable);
 	}
 
 	@Override

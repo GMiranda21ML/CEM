@@ -38,6 +38,23 @@ interface PaginaCertificados {
   total: number;
 }
 
+interface PesquisaCertificados {
+  resultado: PaginaCertificados;
+}
+
+export const consultaCertificadosEmitidos = (beneficiarioNome = '') => queryOptions({
+  queryKey: ['comunicacao', 'certificados', 'emitidos', beneficiarioNome],
+  queryFn: () => {
+    const parametros = new URLSearchParams({
+      tamanhoPagina: '100',
+      ordenacao: 'EMITIDO_EM',
+      descendente: 'true',
+    });
+    if (beneficiarioNome.trim()) parametros.set('beneficiarioNome', beneficiarioNome.trim());
+    return chamarApi<PesquisaCertificados>(`/backend/comunicacao/certificado/pesquisa?${parametros}`);
+  },
+});
+
 export const consultaMeusCertificados = (tipo?: CertificadoTipo) => queryOptions({
   queryKey: ['comunicacao', 'certificados', 'meus', tipo],
   queryFn: () => {

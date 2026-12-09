@@ -3,8 +3,6 @@ package br.com.cem.dominio.comunicacao.certificado;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.apache.commons.lang3.Validate;
-
 import br.com.cem.dominio.Autorizacao;
 import br.com.cem.dominio.acesso.disciplina.DisciplinaIdentificador;
 import br.com.cem.dominio.acesso.usuario.UsuarioEmail;
@@ -24,8 +22,6 @@ public final class CertificadoServico
 	public static final String IDENTIFICADOR_INEXISTENTE_MODELO = "Não existe certificado com o identificador %s";
 	public static final String IDENTIFICADOR_EXISTENTE_MODELO = "Já existe um certificado com o identificador %s";
 	public static final String CERTIFICADO_DUPLICADO = "Já existe certificado para o beneficiário, tipo, disciplina e período informados";
-	public static final String ALUNO_INELEGIVEL = "O aluno precisa ter pelo menos cinco presenças em sessões realizadas";
-	public static final String MONITOR_INELEGIVEL = "O monitor precisa ter ministrado tempo efetivo em sessão realizada";
 	public static final String CODIGO_NAO_ENCONTRADO = "Código não encontrado";
 	private static final int TENTATIVAS_CODIGO = 10;
 
@@ -71,7 +67,7 @@ public final class CertificadoServico
 				chave -> repositorio.existePorIdentidade(beneficiario, tipo, disciplina, periodo), beneficiario,
 				CERTIFICADO_DUPLICADO);
 		var evidencia = elegibilidadeServico.calcular(beneficiario, tipo, disciplina, periodo);
-		validarElegibilidade(tipo, evidencia);
+		RegraElegibilidadeCertificado.para(tipo).verificar(evidencia);
 		var certificado = new Certificado(Optional.empty(), gerarCodigoUnico(), beneficiario,
 				evidencia.beneficiarioNome(), tipo, disciplina, evidencia.disciplinaNome(), periodo,
 				evidencia.quantidadeSessoes(), evidencia.cargaHorariaMinutos(), getSegurancaServico().getUsuario(),
@@ -82,16 +78,6 @@ public final class CertificadoServico
 	public Certificado validar(CodigoVerificacao codigo) {
 		Objects.requireNonNull(codigo);
 		return repositorio.buscarPorCodigo(codigo);
-	}
-
-	private void validarElegibilidade(CertificadoTipo tipo, EvidenciaCertificacao evidencia) {
-		Objects.requireNonNull(tipo);
-		Objects.requireNonNull(evidencia);
-		if (tipo == CertificadoTipo.ALUNO) {
-			Validate.validState(evidencia.quantidadeSessoes() >= 5, ALUNO_INELEGIVEL);
-		} else {
-			Validate.validState(evidencia.cargaHorariaMinutos() > 0, MONITOR_INELEGIVEL);
-		}
 	}
 
 	private CodigoVerificacao gerarCodigoUnico() {

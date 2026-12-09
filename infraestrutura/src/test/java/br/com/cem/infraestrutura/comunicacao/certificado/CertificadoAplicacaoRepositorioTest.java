@@ -51,13 +51,28 @@ class CertificadoAplicacaoRepositorioTest {
 		incluirCertificado(ana, "CEM-CERTIFICADO-ANA");
 		incluirCertificado(bia, "CEM-CERTIFICADO-BIA");
 		var consulta = new CertificadoConsulta(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-				Optional.of(CertificadoTipo.ALUNO), Optional.empty());
+				Optional.empty(), Optional.of(CertificadoTipo.ALUNO), Optional.empty());
 
 		var resultado = aplicacaoRepositorio.pesquisarDoBeneficiario(consulta,
 				ana.getIdentificador().orElseThrow());
 
 		assertEquals(1, resultado.getTotal());
 		assertEquals("Ana", resultado.getProjecoes().getFirst().getBeneficiarioNome());
+	}
+
+	@Test
+	void pesquisaCertificadosEmitidosPeloNomeDoBeneficiario() {
+		var ana = incluirUsuario("Ana Beatriz", "ana@aluno.cem.edu.br");
+		var bia = incluirUsuario("Bia", "bia@aluno.cem.edu.br");
+		incluirCertificado(ana, "CEM-CERTIFICADO-ANA");
+		incluirCertificado(bia, "CEM-CERTIFICADO-BIA");
+		var consulta = new CertificadoConsulta(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+				Optional.of("beatriz"), Optional.empty(), Optional.empty());
+
+		var resultado = aplicacaoRepositorio.pesquisar(consulta);
+
+		assertEquals(1, resultado.getTotal());
+		assertEquals("Ana Beatriz", resultado.getProjecoes().getFirst().getBeneficiarioNome());
 	}
 
 	private Usuario incluirUsuario(String nome, String email) {

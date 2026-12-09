@@ -1,10 +1,16 @@
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import { consultaUsuarios } from '../../acesso/api';
 import { consultaDisciplinas } from '../../acesso/cursos/api';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
-import { emitirCertificado, type CertificadoProjecao, type CertificadoTipo } from './api';
+import {
+  consultaCertificadosEmitidos,
+  emitirCertificado,
+  type CertificadoProjecao,
+  type CertificadoTipo,
+} from './api';
 
 interface DadosEmissao {
   beneficiario: string;
@@ -18,6 +24,7 @@ export async function loader() {
   await Promise.all([
     clienteConsultas.ensureQueryData(consultaUsuarios({ papel: 'ALUNO', situacao: 'ATIVO' })),
     clienteConsultas.ensureQueryData(consultaDisciplinas()),
+    clienteConsultas.ensureQueryData(consultaCertificadosEmitidos()),
   ]);
   return null;
 }
@@ -29,6 +36,11 @@ export function EmitirCertificado() {
   const formulario = useForm<DadosEmissao>({ mode: 'onChange', defaultValues: { tipo: 'ALUNO' } });
   const inicio = formulario.watch('inicio');
   const [emitido, definirEmitido] = useState<CertificadoProjecao | null>(null);
+  const [beneficiarioNome, definirBeneficiarioNome] = useState('');
+  const certificados = useQuery(consultaCertificadosEmitidos(beneficiarioNome)).data?.resultado ?? {
+    projecoes: [],
+    total: 0,
+  };
   const emissao = useMutation({
     mutationFn: emitirCertificado,
     onSuccess: (certificado) => {
@@ -125,6 +137,69 @@ export function EmitirCertificado() {
           )}
         </section>
       </div>
+
+      <section className="panel">
+        <h2>Certificados emitidos</h2>
+        <p className="panel-sub">{certificados.total} certificado(s) encontrado(s).</p>
+        <div className="toolbar">
+          <div className="field">
+            <label htmlFor="busca-certificado-beneficiario">Buscar</label>
+            <input
+              id="busca-certificado-beneficiario"
+              value={beneficiarioNome}
+              onChange={(evento) => definirBeneficiarioNome(evento.target.value)}
+              placeholder="Nome do beneficiário"
+            />
+          </div>
+        </div>
+        {certificados.projecoes.length === 0 ? (
+          <div className="empty">
+            <span className="empty-icon" aria-hidden="true">◇</span>
+            <strong>Nenhum certificado encontrado</strong>
+          </div>
+        ) : (
+          <div className="list-table-wrap">
+            <table className="list-table">
+              <thead>
+                <tr>
+                  <th>Beneficiário</th>
+                  <th>Certificado</th>
+                  <th>Período</th>
+                  <th>Emitido em</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {certificados.projecoes.map((certificado) => (
+                  <tr key={certificado.identificador}>
+                    <td><strong>{certificado.beneficiarioNome}</strong></td>
+                    <td>
+                      {certificado.disciplinaNome}
+                      <div className="subtext">
+                        {certificado.tipo === 'ALUNO' ? 'Aluno' : 'Monitor'} · {certificado.codigo}
+                      </div>
+                    </td>
+                    <td>
+                      {new Date(`${certificado.periodo.inicio}T00:00:00`).toLocaleDateString('pt-BR')}
+                      {' a '}
+                      {new Date(`${certificado.periodo.fim}T00:00:00`).toLocaleDateString('pt-BR')}
+                    </td>
+                    <td>{new Date(certificado.emitidoEm).toLocaleDateString('pt-BR')}</td>
+                    <td>
+                      <Link
+                        className="button button-ghost button-small"
+                        to={`/comunicacao/certificado/validacao?codigo=${encodeURIComponent(certificado.codigo)}`}
+                      >
+                        Ver
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   );
 }

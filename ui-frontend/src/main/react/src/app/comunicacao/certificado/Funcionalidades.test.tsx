@@ -32,6 +32,11 @@ it('emite certificado usando beneficiário, disciplina e período selecionados',
       disciplina: '2', disciplinaNome: 'Algoritmos', periodo: { inicio: '2026-08-01', fim: '2026-11-30' },
       quantidadeSessoes: 5, cargaHorariaMinutos: 300, emitidoEm: '2026-12-01T10:00:00',
     });
+    if (url.includes('/certificado/pesquisa')) return Response.json({ resultado: { projecoes: [{
+      identificador: '8', codigo: 'CEM-EMITIDO', beneficiario: '1', beneficiarioNome: 'Ana', tipo: 'ALUNO',
+      disciplina: '2', disciplinaNome: 'Algoritmos', periodo: { inicio: '2026-08-01', fim: '2026-11-30' },
+      quantidadeSessoes: 5, cargaHorariaMinutos: 300, emitidoEm: '2026-12-01T10:00:00',
+    }], total: 1 } });
     if (url.includes('/usuario/')) return Response.json({ resultado: { projecoes: [{
       identificador: '1', nome: 'Ana', email: 'ana@aluno.cem.edu.br', papel: 'ALUNO', situacao: 'ATIVO',
       curso: 'Computação', campus: 'Central',
@@ -43,6 +48,16 @@ it('emite certificado usando beneficiário, disciplina e período selecionados',
   });
   vi.stubGlobal('fetch', fetchMock);
   montar(<EmitirCertificado />);
+
+  expect(await screen.findByText('Certificados emitidos')).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: 'Ver' })).toHaveAttribute(
+    'href', '/comunicacao/certificado/validacao?codigo=CEM-EMITIDO',
+  );
+  await userEvent.type(screen.getByLabelText('Buscar'), 'Ana');
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+    expect.stringContaining('beneficiarioNome=Ana'),
+    expect.objectContaining({ method: 'GET' }),
+  ));
 
   await userEvent.selectOptions(await screen.findByLabelText('Beneficiário *'), '1');
   await userEvent.selectOptions(screen.getByLabelText('Disciplina *'), '2');

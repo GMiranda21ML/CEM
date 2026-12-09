@@ -36,6 +36,13 @@ Funcionalidade: Gerenciamento de campus da instituição
     Quando o coordenador altera o nome do campus para "Centro Histórico"
     Então o campus passa a se chamar "Centro Histórico"
 
+  Cenário: Consulta informa a quantidade de horários de disponibilidade do campus
+    Dado que o coordenador pertence à instituição "Instituto CEM"
+    E que existe o campus ativo "Centro" na instituição "Instituto CEM"
+    E que o campus "Centro" possui 2 horários de disponibilidade
+    Quando o coordenador consulta os campi de sua instituição
+    Então o campus "Centro" apresenta 2 horários de disponibilidade
+
   Cenário: Não alterar campus de outra instituição
     Dado que o coordenador pertence à instituição "Instituto CEM"
     E que existe o campus ativo "Centro" na instituição "Outra Instituição"

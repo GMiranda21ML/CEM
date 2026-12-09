@@ -17,20 +17,22 @@ public final class CampusProjecao implements IProjecao<Campus> {
 	private final String nome;
 	private final @Nullable String endereco;
 	private final CampusSituacao situacao;
+	private final long quantidadeHorariosDisponibilidade;
 
 	public CampusProjecao(CampusIdentificador identificador, InstituicaoIdentificador instituicao, String nome,
-			@Nullable String endereco, CampusSituacao situacao) {
+			@Nullable String endereco, CampusSituacao situacao, long quantidadeHorariosDisponibilidade) {
 		this.identificador = Objects.requireNonNull(identificador);
 		this.instituicao = Objects.requireNonNull(instituicao);
 		this.nome = Objects.requireNonNull(nome);
 		this.endereco = endereco;
 		this.situacao = Objects.requireNonNull(situacao);
+		this.quantidadeHorariosDisponibilidade = quantidadeHorariosDisponibilidade;
 	}
 
 	public CampusProjecao(Long identificador, String instituicao, String nome, @Nullable String endereco,
-			CampusSituacao situacao) {
+			CampusSituacao situacao, long quantidadeHorariosDisponibilidade) {
 		this(new CampusIdentificador(identificador.toString()), new InstituicaoIdentificador(instituicao), nome,
-				endereco, situacao);
+				endereco, situacao, quantidadeHorariosDisponibilidade);
 	}
 
 	public CampusIdentificador getIdentificador() {
@@ -51,5 +53,9 @@ public final class CampusProjecao implements IProjecao<Campus> {
 
 	public CampusSituacao getSituacao() {
 		return situacao;
+	}
+
+	public long getQuantidadeHorariosDisponibilidade() {
+		return quantidadeHorariosDisponibilidade;
 	}
 }

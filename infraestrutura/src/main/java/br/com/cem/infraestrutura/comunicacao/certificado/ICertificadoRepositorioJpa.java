@@ -34,9 +34,10 @@ public interface ICertificadoRepositorioJpa extends JpaRepository<CertificadoJpa
 			  from CertificadoJpa c
 			  join c.beneficiario u
 			 where (:beneficiario is null or u.identificador = :beneficiario)
+			   and (:beneficiarioNome is null or lower(c.beneficiarioNome) like :beneficiarioNome escape '\\')
 			   and (:tipo is null or c.tipo = :tipo)
 			   and (:disciplina is null or c.disciplina = :disciplina)
 			""")
-	Page<CertificadoProjecao> pesquisar(@Nullable Long beneficiario, @Nullable CertificadoTipo tipo,
-			@Nullable String disciplina, Pageable pageable);
+	Page<CertificadoProjecao> pesquisar(@Nullable Long beneficiario, @Nullable String beneficiarioNome,
+			@Nullable CertificadoTipo tipo, @Nullable String disciplina, Pageable pageable);
 }

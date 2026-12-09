@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { clienteConsultas, mensagemErro, useNotificacoes } from '../../../d5';
 import {
+  alterarCampus,
   cadastrarCampus,
   consultaCampi,
   inativarCampus,
   reativarCampus,
+  type CampusProjecao,
   type CampusSituacao,
 } from './api';
 
@@ -24,6 +26,7 @@ export function Campus() {
   const { publicar } = useNotificacoes();
   const [nome, definirNome] = useState('');
   const [situacao, definirSituacao] = useState<CampusSituacao | ''>('');
+  const [campusEmEdicao, definirCampusEmEdicao] = useState<CampusProjecao | null>(null);
   const { data } = useSuspenseQuery(consultaCampi({
     nome: nome || undefined,
     situacao: situacao || undefined,
@@ -31,15 +34,18 @@ export function Campus() {
   const formulario = useForm<DadosCampus>({ mode: 'onChange' });
 
   const atualizar = () => clienteConsultas.invalidateQueries({ queryKey: ['acesso', 'campus'] });
-  const cadastrar = useMutation({
-    mutationFn: (dados: DadosCampus) => cadastrarCampus({
-      nome: dados.nome.trim(),
-      endereco: dados.endereco.trim() || null,
-    }),
+  const salvar = useMutation({
+    mutationFn: (dados: DadosCampus) => {
+      const normalizados = { nome: dados.nome.trim(), endereco: dados.endereco.trim() || null };
+      return campusEmEdicao
+        ? alterarCampus(campusEmEdicao, normalizados)
+        : cadastrarCampus(normalizados);
+    },
     onSuccess: () => {
       formulario.reset();
+      definirCampusEmEdicao(null);
       atualizar();
-      publicar('sucesso', 'Campus cadastrado.');
+      publicar('sucesso', campusEmEdicao ? 'Campus alterado.' : 'Campus cadastrado.');
     },
     onError: (erro) => publicar('erro', mensagemErro(erro)),
   });
@@ -72,10 +78,10 @@ export function Campus() {
 
       <div className="content-grid">
         <section className="panel">
-          <h2>Cadastrar campus</h2>
+          <h2>{campusEmEdicao ? 'Editar campus' : 'Cadastrar campus'}</h2>
           <form
             className="form-grid"
-            onSubmit={formulario.handleSubmit((dados) => cadastrar.mutate(dados))}
+            onSubmit={formulario.handleSubmit((dados) => salvar.mutate(dados))}
             noValidate
           >
             <div className="field full">
@@ -98,10 +104,22 @@ export function Campus() {
               <button
                 className="button button-primary"
                 type="submit"
-                disabled={!formulario.formState.isValid || cadastrar.isPending}
+                disabled={!formulario.formState.isValid || salvar.isPending}
               >
-                Cadastrar
+                {campusEmEdicao ? 'Salvar alterações' : 'Cadastrar'}
               </button>
+              {campusEmEdicao && (
+                <button
+                  className="button button-ghost"
+                  type="button"
+                  onClick={() => {
+                    definirCampusEmEdicao(null);
+                    formulario.reset();
+                  }}
+                >
+                  Cancelar
+                </button>
+              )}
             </div>
           </form>
         </section>
@@ -154,6 +172,9 @@ export function Campus() {
                       <td>
                         <strong>{campus.nome}</strong>
                         <div className="subtext">{campus.endereco || 'Endereço não informado'}</div>
+                        <div className="subtext">
+                          {campus.quantidadeHorariosDisponibilidade} horário(s) de disponibilidade
+                        </div>
                       </td>
                       <td>
                         <span className={`status ${campus.situacao === 'ATIVO' ? 'aprovada' : 'encerrada'}`}>
@@ -161,25 +182,38 @@ export function Campus() {
                         </span>
                       </td>
                       <td>
-                        {campus.situacao === 'ATIVO' ? (
+                        <div className="row-actions">
                           <button
                             className="button button-ghost button-small"
                             type="button"
-                            disabled={inativar.isPending}
-                            onClick={() => inativar.mutate(campus.identificador)}
+                            aria-label={`Editar ${campus.nome}`}
+                            onClick={() => {
+                              definirCampusEmEdicao(campus);
+                              formulario.reset({ nome: campus.nome, endereco: campus.endereco ?? '' });
+                            }}
                           >
-                            Inativar
+                            Editar
                           </button>
-                        ) : (
-                          <button
-                            className="button button-ghost button-small"
-                            type="button"
-                            disabled={reativar.isPending}
-                            onClick={() => reativar.mutate(campus.identificador)}
-                          >
-                            Reativar
-                          </button>
-                        )}
+                          {campus.situacao === 'ATIVO' ? (
+                            <button
+                              className="button button-ghost button-small"
+                              type="button"
+                              disabled={inativar.isPending}
+                              onClick={() => inativar.mutate(campus.identificador)}
+                            >
+                              Inativar
+                            </button>
+                          ) : (
+                            <button
+                              className="button button-ghost button-small"
+                              type="button"
+                              disabled={reativar.isPending}
+                              onClick={() => reativar.mutate(campus.identificador)}
+                            >
+                              Reativar
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}

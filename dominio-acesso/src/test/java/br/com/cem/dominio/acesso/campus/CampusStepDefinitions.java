@@ -26,6 +26,7 @@ import io.cucumber.java.pt.Quando;
 
 public final class CampusStepDefinitions {
 	private final Map<String, Campus> campi = new LinkedHashMap<>();
+	private final Map<String, Integer> horariosPorCampus = new LinkedHashMap<>();
 	private final ISegurancaServico segurancaServico = mock(ISegurancaServico.class);
 	private final ICampusRepositorio repositorio = mock(ICampusRepositorio.class);
 	private final IInstituicaoUsuarioServico instituicaoUsuarioServico = mock(IInstituicaoUsuarioServico.class);
@@ -104,6 +105,11 @@ public final class CampusStepDefinitions {
 		adicionarCampus(nome, instituicaoAtual.toString(), CampusSituacao.INATIVO);
 	}
 
+	@Dado("que o campus {string} possui {int} horários de disponibilidade")
+	public void campusPossuiHorarios(String nome, int quantidade) {
+		horariosPorCampus.put(nome, quantidade);
+	}
+
 	private Campus adicionarCampus(String nome, String instituicao, CampusSituacao situacao) {
 		var identificador = new CampusIdentificador(String.valueOf(proximoIdentificador++));
 		var campus = new Campus(Optional.of(identificador), new InstituicaoIdentificador(instituicao), nome,
@@ -143,6 +149,11 @@ public final class CampusStepDefinitions {
 	@Quando("o coordenador tenta alterar o nome do campus para {string}")
 	public void tentarAlterarNome(String novoNome) {
 		alterarNome(novoNome);
+	}
+
+	@Quando("o coordenador consulta os campi de sua instituição")
+	public void coordenadorConsultaCampi() {
+		resultado = campi.values().stream().filter(this::pertenceAInstituicaoAtual).findFirst().orElseThrow();
 	}
 
 	@Quando("o coordenador inativa o campus {string}")
@@ -202,6 +213,13 @@ public final class CampusStepDefinitions {
 		assertTrue(campi.values().stream().anyMatch(campus -> campus.getNome().equals(nome)));
 	}
 
+	@Entao("o campus {string} apresenta {int} horários de disponibilidade")
+	public void campusApresentaHorarios(String nome, int quantidade) {
+		assertNotNull(resultado);
+		assertEquals(nome, resultado.getNome());
+		assertEquals(quantidade, horariosPorCampus.get(nome));
+	}
+
 	@Entao("o campus {string} está inativo")
 	public void campusFicaInativo(String nome) {
 		assertFalse(buscar(nome).estaAtivo());
@@ -220,5 +238,9 @@ public final class CampusStepDefinitions {
 	@Entao("a sessão é recusada")
 	public void sessaoRecusada() {
 		assertNotNull(excecaoCapturada);
+	}
+
+	private boolean pertenceAInstituicaoAtual(Campus campus) {
+		return campus.getInstituicao().equals(instituicaoAtual);
 	}
 }

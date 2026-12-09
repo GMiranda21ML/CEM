@@ -38,7 +38,7 @@ BoundedContext comunicacao implements comunicacao {
 			}
 
 			enum CertificadoTipo {
-				ALUNO, MONITOR_DE_SESSAO
+				ALUNO, ^MONITOR
 			}
 
 			ValueObject CertificadoIdentificador {
@@ -58,6 +58,19 @@ BoundedContext comunicacao implements comunicacao {
 				@Certificado emitir(@UsuarioIdentificador beneficiario, CertificadoTipo tipo, @DisciplinaIdentificador disciplina, Periodo periodo);
 				@Certificado buscar(@CertificadoIdentificador identificador);
 				@Certificado validar(@CodigoVerificacao codigo);
+			}
+
+			// Template Method: o fluxo de verificação é fixo e cada tipo de certificado
+			// fornece a medida, o mínimo e a mensagem de inelegibilidade.
+			Service RegraElegibilidadeCertificado {
+				void verificar(EvidenciaCertificacao evidencia);
+			}
+
+			ValueObject EvidenciaCertificacao {
+				String beneficiarioNome
+				String disciplinaNome
+				int quantidadeSessoes
+				long cargaHorariaMinutos
 			}
 		}
 		// Funcionalidades F009, F010 e F011
