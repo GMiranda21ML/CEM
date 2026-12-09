@@ -169,3 +169,5 @@ Roda os cenários Cucumber de cada módulo de domínio. Para os testes do fronte
 cd ui-frontend/src/main/react
 npm test
 ```
+## Declaração de uso de IA
+[Link para documento](https://docs.google.com/document/d/1kmc8T0PNYtQCRwOmbjiB92aPpIZ6b0OtZPlJj-R8fHs/edit?usp=sharing)
