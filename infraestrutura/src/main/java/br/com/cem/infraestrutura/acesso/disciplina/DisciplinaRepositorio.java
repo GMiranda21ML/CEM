@@ -1,5 +1,6 @@
 package br.com.cem.infraestrutura.acesso.disciplina;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -88,6 +89,13 @@ public class DisciplinaRepositorio extends AgregadoRepositorioAbstrato<Disciplin
 		var jpa = repositorioJpa.findByNomeIgnoreCaseOrCodigoIgnoreCase(nomeOuCodigo, nomeOuCodigo)
 				.orElseThrow(() -> new java.util.NoSuchElementException("Disciplina não encontrada: " + nomeOuCodigo));
 		return paraAgregado(jpa);
+	}
+
+	@Override
+	public java.util.Collection<Disciplina> listarPorProfessor(UsuarioIdentificador professor) {
+		Objects.requireNonNull(professor);
+		return parseLong(professor.toString()).map(id -> repositorioJpa.findByProfessorIdentificador(id).stream()
+				.map(this::paraAgregado).toList()).orElse(List.of());
 	}
 
 	private static Optional<Long> parseLong(String valor) {

@@ -30,7 +30,7 @@ public class UsuarioRepositorio extends AgregadoRepositorioAbstrato<UsuarioIdent
 		var identificador = agregado.getIdentificador().map(this::paraIdentificadorJpa).orElse(null);
 		return new UsuarioJpa(identificador, agregado.getNome(), agregado.getEmailInstitucional().toString(),
 				agregado.getSenha().toString(), agregado.getPapel(), agregado.getCurso(), agregado.getCampus(),
-				agregado.getSituacao());
+				agregado.getSituacao(), agregado.getReceberNotificacaoPorEmail());
 	}
 
 	@Override
@@ -40,7 +40,7 @@ public class UsuarioRepositorio extends AgregadoRepositorioAbstrato<UsuarioIdent
 		var identificador = new UsuarioIdentificador(Objects.requireNonNull(agregadoJpa.getIdentificador()).toString());
 		return new Usuario(Optional.of(identificador), agregadoJpa.getNome(), new UsuarioEmail(agregadoJpa.getEmail()),
 				new UsuarioSenha(agregadoJpa.getSenha()), agregadoJpa.getPapel(), agregadoJpa.getCurso(),
-				agregadoJpa.getCampus(), agregadoJpa.getSituacao());
+				agregadoJpa.getCampus(), agregadoJpa.getSituacao(), agregadoJpa.getReceberNotificacaoPorEmail());
 	}
 
 	@Override

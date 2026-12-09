@@ -289,6 +289,13 @@ BoundedContext monitoria implements monitoria {
 				String valor
 			}
 
+			// Iterator: percorre as candidaturas de uma seleção na ordem de classificação
+			// (resultado final, CR e inscrição mais antiga). Usado pela aprovação para indicar
+			// quando há candidato mais bem classificado pendente.
+			Service ClassificacaoCandidaturas {
+				boolean existePendenteAFrente(@Candidatura candidatura);
+			}
+
 			Service CandidaturaServico {
 				@Candidatura buscar(@CandidaturaIdentificador identificador);
 				@Candidatura candidatar(@SelecaoIdentificador selecao, double cr);

@@ -42,6 +42,14 @@ public class SessaoRepositorio
 	}
 
 	@Override
+	public Collection<Sessao> listarPorMonitor(UsuarioIdentificador monitor) {
+		Objects.requireNonNull(monitor);
+		return repositorioJpa.listarPorMonitor(Long.valueOf(monitor.toString())).stream()
+				.map(this::paraAgregado)
+				.toList();
+	}
+
+	@Override
 	public Collection<Sessao> listarFuturas(LocalDateTime agora, LocalDateTime limite) {
 		Objects.requireNonNull(agora);
 		Objects.requireNonNull(limite);

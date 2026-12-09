@@ -23,14 +23,31 @@ export async function loader() {
   return null;
 }
 
+function ressalvasDe(
+  candidatura: CandidaturaProjecao,
+  selecao: SelecaoProjecao | undefined,
+  pendenteAFrente: boolean,
+) {
+  const ressalvas: string[] = [];
+  if (!selecao || candidatura.situacao !== 'PENDENTE') return ressalvas;
+  if (candidatura.cr < selecao.crMinimo) ressalvas.push('CR abaixo do mínimo');
+  if (candidatura.resultadoFinal !== null && candidatura.resultadoFinal < selecao.patamarMinimo) {
+    ressalvas.push('Abaixo do patamar mínimo');
+  }
+  if (pendenteAFrente) ressalvas.push('Há candidato mais bem classificado pendente');
+  return ressalvas;
+}
+
 function LinhaCandidato({
   candidatura,
   selecao,
   posicao,
+  ressalvas,
 }: {
   candidatura: CandidaturaProjecao;
   selecao: SelecaoProjecao | undefined;
   posicao: number;
+  ressalvas: string[];
 }) {
   const { publicar } = useNotificacoes();
   const [nota, setNota] = useState(
@@ -100,6 +117,11 @@ function LinhaCandidato({
         {candidatura.motivoDecisao && (
           <div className="subtext">{candidatura.motivoDecisao}</div>
         )}
+        {ressalvas.map((ressalva) => (
+          <div key={ressalva} style={{ marginTop: 4 }}>
+            <span className="status-badge pendente">{ressalva}</span>
+          </div>
+        ))}
       </td>
       <td>{candidatura.cr.toFixed(2)}</td>
       <td>
@@ -207,6 +229,7 @@ export function AvaliarCandidaturas() {
   });
 
   const posicoes = new Map<string, number>();
+  const pendentesEntrevistados = new Map<string, number>();
 
   return (
     <>
@@ -261,7 +284,8 @@ export function AvaliarCandidaturas() {
               · Vagas preenchidas: {selecaoAtual.aprovadas}/{selecaoAtual.vagas} · Prazo de
               inscrição: {formatarData(selecaoAtual.prazoInscricao)} · Pesos:{' '}
               {selecaoAtual.pesoCr}% CR / {selecaoAtual.pesoEntrevista}% Entrevista · Patamar
-              mínimo: {selecaoAtual.patamarMinimo.toFixed(1)}.
+              mínimo: {selecaoAtual.patamarMinimo.toFixed(1)}. CR mínimo, patamar e ordem de
+              classificação são indicativos: qualquer candidato entrevistado pode ser aprovado.
             </div>
           </div>
         )}
@@ -284,12 +308,22 @@ export function AvaliarCandidaturas() {
                 const anterior = posicoes.get(c.selecao) ?? 0;
                 const rank = c.situacao !== 'CANCELADA' ? anterior + 1 : anterior;
                 posicoes.set(c.selecao, rank);
+                const selecaoDaLinha =
+                  selecoes.find((s) => s.identificador === c.selecao) ?? selecaoAtual;
+                const pendenteAFrente = (pendentesEntrevistados.get(c.selecao) ?? 0) > 0;
+                if (c.situacao === 'PENDENTE' && c.notaEntrevista !== null) {
+                  pendentesEntrevistados.set(
+                    c.selecao,
+                    (pendentesEntrevistados.get(c.selecao) ?? 0) + 1,
+                  );
+                }
                 return (
                   <LinhaCandidato
                     key={c.identificador}
                     candidatura={c}
-                    selecao={selecoes.find((s) => s.identificador === c.selecao) ?? selecaoAtual}
+                    selecao={selecaoDaLinha}
                     posicao={rank}
+                    ressalvas={ressalvasDe(c, selecaoDaLinha, pendenteAFrente)}
                   />
                 );
               })}

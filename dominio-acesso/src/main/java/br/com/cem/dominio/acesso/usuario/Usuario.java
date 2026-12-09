@@ -23,10 +23,17 @@ public final class Usuario implements IAgregado<UsuarioIdentificador> {
 	private final @Nullable String curso;
 	private final @Nullable String campus;
 	private final UsuarioSituacao situacao;
+	private final boolean receberNotificacaoPorEmail;
 
 	public Usuario(Optional<UsuarioIdentificador> identificador, String nome, UsuarioEmail emailInstitucional,
 			UsuarioSenha senha, Autorizacao papel, @Nullable String curso, @Nullable String campus,
 			UsuarioSituacao situacao) {
+		this(identificador, nome, emailInstitucional, senha, papel, curso, campus, situacao, false);
+	}
+
+	public Usuario(Optional<UsuarioIdentificador> identificador, String nome, UsuarioEmail emailInstitucional,
+			UsuarioSenha senha, Autorizacao papel, @Nullable String curso, @Nullable String campus,
+			UsuarioSituacao situacao, boolean receberNotificacaoPorEmail) {
 		this.identificador = Objects.requireNonNull(identificador);
 
 		this.nome = Validate.notBlank(nome, "Nome do usuário em branco");
@@ -47,6 +54,7 @@ public final class Usuario implements IAgregado<UsuarioIdentificador> {
 		this.campus = campus;
 
 		this.situacao = Objects.requireNonNull(situacao);
+		this.receberNotificacaoPorEmail = receberNotificacaoPorEmail;
 	}
 
 	@Override
@@ -82,23 +90,33 @@ public final class Usuario implements IAgregado<UsuarioIdentificador> {
 		return situacao;
 	}
 
+	public boolean getReceberNotificacaoPorEmail() {
+		return receberNotificacaoPorEmail;
+	}
+
 	public boolean estaAtivo() {
 		return situacao == UsuarioSituacao.ATIVO;
 	}
 
 	public Usuario alterarDados(String nome, @Nullable String curso, @Nullable String campus) {
-		return new Usuario(identificador, nome, emailInstitucional, senha, papel, curso, campus, situacao);
+		return new Usuario(identificador, nome, emailInstitucional, senha, papel, curso, campus, situacao,
+				receberNotificacaoPorEmail);
+	}
+
+	public Usuario alterarPreferenciaNotificacaoPorEmail(boolean receberNotificacaoPorEmail) {
+		return new Usuario(identificador, nome, emailInstitucional, senha, papel, curso, campus, situacao,
+				receberNotificacaoPorEmail);
 	}
 
 	public Usuario inativar() {
 		Validate.validState(estaAtivo(), "O usuário já está inativo");
 		return new Usuario(identificador, nome, emailInstitucional, senha, papel, curso, campus,
-				UsuarioSituacao.INATIVO);
+				UsuarioSituacao.INATIVO, receberNotificacaoPorEmail);
 	}
 
 	public Usuario reativar() {
 		Validate.validState(!estaAtivo(), "O usuário já está ativo");
 		return new Usuario(identificador, nome, emailInstitucional, senha, papel, curso, campus,
-				UsuarioSituacao.ATIVO);
+				UsuarioSituacao.ATIVO, receberNotificacaoPorEmail);
 	}
 }

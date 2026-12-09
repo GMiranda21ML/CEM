@@ -20,6 +20,12 @@ public interface ISessaoRepositorio extends IAgregadoRepositorio<SessaoIdentific
 		return List.of();
 	}
 
+	/** Sessões não canceladas de um monitor (usado para montar os grupos de envio manual por disciplina). */
+	default Collection<Sessao> listarPorMonitor(UsuarioIdentificador monitor) {
+		Objects.requireNonNull(monitor);
+		return List.of();
+	}
+
 	/** Sessões não canceladas com início entre os dois horários (usado pelos lembretes do F004). */
 	default Collection<Sessao> listarFuturas(LocalDateTime agora, LocalDateTime limite) {
 		Objects.requireNonNull(agora);

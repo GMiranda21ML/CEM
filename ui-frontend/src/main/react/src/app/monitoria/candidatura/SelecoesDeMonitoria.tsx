@@ -51,7 +51,8 @@ function CartaoSelecaoAberta({ item }: { item: SelecaoAberta }) {
 
   const s = item.selecao;
   const crNumero = Number(cr);
-  const crValido = !Number.isNaN(crNumero) && crNumero >= s.crMinimo && crNumero <= 10;
+  const crValido = cr.trim() !== '' && !Number.isNaN(crNumero) && crNumero >= 0 && crNumero <= 10;
+  const crAtendeMinimo = crValido && crNumero >= s.crMinimo;
 
   return (
     <article className="item-card">
@@ -97,6 +98,14 @@ function CartaoSelecaoAberta({ item }: { item: SelecaoAberta }) {
         <li className={item.dentroDoPrazo ? 'ok' : 'falha'}>
           {item.dentroDoPrazo ? '✓' : '✕'} Inscrições abertas até {formatarData(s.prazoInscricao)}
         </li>
+        {crAtendeMinimo ? (
+          <li className="ok">✓ CR informado atende o mínimo ({s.crMinimo.toFixed(1)})</li>
+        ) : (
+          <li>
+            <span className="status-badge pendente">Aviso</span> CR abaixo do mínimo (
+            {s.crMinimo.toFixed(1)}): você ainda pode se candidatar, e o professor decide
+          </li>
+        )}
       </ul>
 
       {item.elegivel && (

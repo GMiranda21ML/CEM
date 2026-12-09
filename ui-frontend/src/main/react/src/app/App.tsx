@@ -1,8 +1,21 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { NotificacoesProvider, sair, useAutenticacao } from '../d5';
 import { Notificacoes } from '../d5/bootstrap/Notificacoes';
 import { ReautenticacaoProvider } from '../d5/bootstrap/ReautenticacaoProvider';
+import { consultaNotificacoes } from './comunicacao/notificacao/api';
+
+function SinoNotificacoes() {
+  const { data } = useQuery({ ...consultaNotificacoes(true), refetchInterval: 60_000 });
+  const naoLidas = data?.resultado.total ?? 0;
+
+  return (
+    <Link to="/comunicacao/notificacao/pesquisa" className="button button-ghost button-small" title="Notificações">
+      🔔{naoLidas > 0 ? ` ${naoLidas}` : ''}
+    </Link>
+  );
+}
 
 function ItemMenu({ caminho, children }: { caminho: string; children: string }) {
   const { pathname, hash } = useLocation();
@@ -174,6 +187,7 @@ export function App() {
               <div className="topbar-right">
                 {autenticado ? (
                   <>
+                    {autorizacoesDe('notificacao')?.buscar && <SinoNotificacoes />}
                     <div className="user-chip" title="Usuário logado">
                       <span className="avatar">{iniciais(usuario ?? '')}</span>
                       <span className="user-meta">

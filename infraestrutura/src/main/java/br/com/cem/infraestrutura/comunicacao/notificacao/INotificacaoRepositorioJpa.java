@@ -27,4 +27,12 @@ public interface INotificacaoRepositorioJpa extends JpaRepository<NotificacaoJpa
 			   and (:apenasNaoLidas = false or n.lida = false)
 			""")
 	Page<NotificacaoProjecao> pesquisar(Long destinatario, boolean apenasNaoLidas, Pageable pageable);
+
+	@Query(
+			"""
+			select new br.com.cem.aplicacao.comunicacao.notificacao.NotificacaoProjecao(n.identificador, n.tipo, n.titulo, n.texto, n.sessaoReferencia, n.lida, n.criadaEm)
+			  from NotificacaoJpa n
+			 where n.remetente.identificador = :remetente
+			""")
+	Page<NotificacaoProjecao> pesquisarEnviadasPorMim(Long remetente, Pageable pageable);
 }

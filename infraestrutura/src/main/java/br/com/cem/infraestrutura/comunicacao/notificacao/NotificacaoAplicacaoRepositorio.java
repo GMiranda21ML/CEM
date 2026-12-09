@@ -39,6 +39,9 @@ public class NotificacaoAplicacaoRepositorio
 		// A pesquisa é sempre restrita ao próprio usuário autenticado: ninguém pesquisa a
 		// notificação de outra pessoa por aqui.
 		var eu = usuarios.buscarPorEmail(new UsuarioEmail(seguranca.getUsuario())).getIdentificador().orElseThrow();
+		if (consulta.getEnviadasPorMim().orElse(false)) {
+			return repositorioJpa.pesquisarEnviadasPorMim(Long.valueOf(eu.toString()), pageable);
+		}
 		boolean apenasNaoLidas = consulta.getApenasNaoLidas().orElse(false);
 		return repositorioJpa.pesquisar(Long.valueOf(eu.toString()), apenasNaoLidas, pageable);
 	}

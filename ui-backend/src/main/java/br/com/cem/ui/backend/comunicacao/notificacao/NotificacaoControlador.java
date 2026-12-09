@@ -1,7 +1,10 @@
 package br.com.cem.ui.backend.comunicacao.notificacao;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,5 +46,26 @@ public class NotificacaoControlador extends
 		Objects.requireNonNull(identificador);
 
 		servico.marcarComoLida(identificador);
+	}
+
+	@PostMapping("marcar-todas-como-lidas")
+	public void marcarTodasComoLidas() {
+		servico.marcarTodasComoLidas();
+	}
+
+	@GetMapping("grupos-disciplina")
+	public List<GrupoDisciplinaResposta> listarGruposDeDisciplina() {
+		List<GrupoDisciplinaResposta> resposta = new ArrayList<>();
+		for (var grupo : servico.listarGruposDeDisciplina()) {
+			resposta.add(new GrupoDisciplinaResposta(grupo.getDisciplina(), grupo.getAlunos().size()));
+		}
+		return resposta;
+	}
+
+	@PostMapping("enviar-manual-por-disciplina")
+	public void enviarManualPorDisciplina(@RequestBody EnviarManualPorDisciplinaRequisicao requisicao) {
+		Objects.requireNonNull(requisicao);
+
+		servico.enviarManualPorDisciplina(requisicao.disciplina(), requisicao.titulo(), requisicao.texto());
 	}
 }

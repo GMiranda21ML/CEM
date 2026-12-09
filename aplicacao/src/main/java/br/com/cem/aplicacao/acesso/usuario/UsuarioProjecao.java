@@ -20,9 +20,11 @@ public final class UsuarioProjecao implements IProjecao<Usuario> {
 	private final @Nullable String curso;
 	private final @Nullable String campus;
 	private final UsuarioSituacao situacao;
+	private final boolean receberNotificacaoPorEmail;
 
 	public UsuarioProjecao(UsuarioIdentificador identificador, String nome, UsuarioEmail email, Autorizacao papel,
-			@Nullable String curso, @Nullable String campus, UsuarioSituacao situacao) {
+			@Nullable String curso, @Nullable String campus, UsuarioSituacao situacao,
+			boolean receberNotificacaoPorEmail) {
 		this.identificador = Objects.requireNonNull(identificador);
 		this.nome = Objects.requireNonNull(nome);
 		this.email = Objects.requireNonNull(email);
@@ -30,12 +32,13 @@ public final class UsuarioProjecao implements IProjecao<Usuario> {
 		this.curso = curso;
 		this.campus = campus;
 		this.situacao = Objects.requireNonNull(situacao);
+		this.receberNotificacaoPorEmail = receberNotificacaoPorEmail;
 	}
 
 	public UsuarioProjecao(Long identificador, String nome, String email, Autorizacao papel, @Nullable String curso,
-			@Nullable String campus, UsuarioSituacao situacao) {
+			@Nullable String campus, UsuarioSituacao situacao, boolean receberNotificacaoPorEmail) {
 		this(new UsuarioIdentificador(identificador.toString()), nome, new UsuarioEmail(email), papel, curso, campus,
-				situacao);
+				situacao, receberNotificacaoPorEmail);
 	}
 
 	public UsuarioIdentificador getIdentificador() {
@@ -64,5 +67,9 @@ public final class UsuarioProjecao implements IProjecao<Usuario> {
 
 	public UsuarioSituacao getSituacao() {
 		return situacao;
+	}
+
+	public boolean getReceberNotificacaoPorEmail() {
+		return receberNotificacaoPorEmail;
 	}
 }

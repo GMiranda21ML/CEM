@@ -102,3 +102,28 @@ Funcionalidade: Notificação e lembrete de sessão
     Dado que um usuário tem notificações lidas e não lidas
     Quando o usuário consulta o próprio histórico filtrando por não lidas
     Então só as notificações não lidas desse usuário aparecem no resultado
+
+  Cenário: Marcar todas as notificações como lidas
+    Dado que um usuário tem notificações lidas e não lidas
+    Quando o usuário marca todas as próprias notificações como lidas
+    Então todas as notificações desse usuário passam a constar como lidas
+
+  Cenário: Destinatário com preferência de e-mail também recebe a notificação por e-mail
+    Dado que existe um usuário ativo com o perfil "ALUNO" com preferência de receber por e-mail
+    Quando um usuário com o perfil "ADMINISTRADOR" envia uma notificação manual para o perfil "ALUNO" com o título "Aviso importante" e o texto "Leia com atenção"
+    Então o destinatário também recebe um e-mail com o título e o texto da notificação
+
+  Cenário: Destinatário sem a preferência não recebe e-mail
+    Dado que existe um usuário ativo com o perfil "ALUNO"
+    Quando um usuário com o perfil "ADMINISTRADOR" envia uma notificação manual para o perfil "ALUNO" com o título "Aviso importante" e o texto "Leia com atenção"
+    Então nenhum e-mail é enviado
+
+  Cenário: Professor envia notificação manual para os alunos de uma disciplina
+    Dado que um professor tem uma disciplina com alunos nas sessões
+    Quando o professor envia uma notificação manual por disciplina com o título "Aviso da turma" e o texto "Prova semana que vem"
+    Então todos os alunos da disciplina recebem a notificação
+
+  Cenário: Envio manual por disciplina recusa disciplina fora dos grupos do remetente
+    Dado que um professor tem uma disciplina com alunos nas sessões
+    Quando o professor tenta enviar uma notificação manual por disciplina para uma disciplina que não é sua
+    Então a operação é recusada

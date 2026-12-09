@@ -48,13 +48,17 @@ public interface ISessaoRepositorioJpa extends JpaRepository<SessaoJpa, Long> {
 	@Query("select count(s) > 0 from SessaoJpa s where s.monitor.identificador = :monitor")
 	boolean existePorMonitor(Long monitor);
 
-	@EntityGraph(attributePaths = {"alunos", "respostas"})
+	@EntityGraph(attributePaths = {"alunos", "respostas", "disciplina", "professor", "monitor", "campus"})
 	@Query("""
 			select s from SessaoJpa s
 			where lower(s.disciplina.nome) = lower(:disciplina)
 			   or lower(s.disciplina.codigo) = lower(:disciplina)
 			""")
 	List<SessaoJpa> listarPorDisciplina(String disciplina);
+
+	@EntityGraph(attributePaths = {"alunos", "respostas", "disciplina", "professor", "monitor", "campus"})
+	@Query("select s from SessaoJpa s where s.monitor.identificador = :monitor and s.cancelada = false")
+	List<SessaoJpa> listarPorMonitor(Long monitor);
 
 	@EntityGraph(attributePaths = {"alunos", "respostas"})
 	@Query("select s from SessaoJpa s where s.cancelada = false and s.inicio between :agora and :limite")

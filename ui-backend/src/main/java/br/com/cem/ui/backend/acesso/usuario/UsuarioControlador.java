@@ -2,6 +2,7 @@ package br.com.cem.ui.backend.acesso.usuario;
 
 import java.util.Objects;
 
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,6 +47,18 @@ public class UsuarioControlador
 		Objects.requireNonNull(requisicao);
 
 		servico.atualizarDados(identificador, requisicao.nome(), requisicao.curso(), requisicao.campus());
+	}
+
+	@PostMapping("alterar-preferencia-notificacao")
+	public void alterarPreferenciaNotificacao(@RequestBody AlterarPreferenciaNotificacaoRequisicao requisicao) {
+		Objects.requireNonNull(requisicao);
+
+		servico.alterarPreferenciaNotificacaoPorEmail(requisicao.receberPorEmail());
+	}
+
+	@GetMapping("minha-preferencia-notificacao")
+	public PreferenciaNotificacaoResposta minhaPreferenciaNotificacao() {
+		return new PreferenciaNotificacaoResposta(servico.consultarPreferenciaNotificacaoPorEmail());
 	}
 
 	@PostMapping("{identificador}/inativar")

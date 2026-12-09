@@ -140,6 +140,17 @@ public final class UsuarioServico extends AgregadoServicoAbstrato<UsuarioIdentif
 		repositorio.alterar(usuario.alterarDados(nome, curso, campus));
 	}
 
+	/** Cada usuário controla a própria preferência de receber notificação também por e-mail. */
+	public void alterarPreferenciaNotificacaoPorEmail(boolean receberPorEmail) {
+		var usuario = repositorio.buscarPorEmail(new UsuarioEmail(getSegurancaServico().getUsuario()));
+		repositorio.alterar(usuario.alterarPreferenciaNotificacaoPorEmail(receberPorEmail));
+	}
+
+	public boolean consultarPreferenciaNotificacaoPorEmail() {
+		return repositorio.buscarPorEmail(new UsuarioEmail(getSegurancaServico().getUsuario()))
+				.getReceberNotificacaoPorEmail();
+	}
+
 	public void inativar(UsuarioIdentificador identificador) {
 		Objects.requireNonNull(identificador);
 

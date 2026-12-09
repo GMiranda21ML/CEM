@@ -218,7 +218,13 @@ it('permite ao aluno verificar elegibilidade e candidatar-se ou cancelar', async
   expect(screen.getByText('✓ Curso compatível (Computação)')).toBeInTheDocument();
 
   await userEvent.clear(screen.getByLabelText('Seu CR (0 a 10) *'));
+  await userEvent.type(screen.getByLabelText('Seu CR (0 a 10) *'), '6');
+  expect(screen.getByText('Aviso')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Candidatar-se' })).toBeEnabled();
+
+  await userEvent.clear(screen.getByLabelText('Seu CR (0 a 10) *'));
   await userEvent.type(screen.getByLabelText('Seu CR (0 a 10) *'), '8.4');
+  expect(screen.getByText('✓ CR informado atende o mínimo (7.0)')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Candidatar-se' }));
 
   await waitFor(() =>
@@ -298,8 +304,25 @@ it('permite ao professor registrar entrevista e aprovar candidato', async () => 
             criadaEm: '2026-03-02T10:00:00',
             decididaEm: null,
           },
+          {
+            identificador: '11',
+            selecao: '5',
+            disciplina: '12',
+            disciplinaNome: 'Cálculo I',
+            semestre: '2026.1',
+            aluno: '21',
+            alunoNome: 'Bruno',
+            cr: 6.0,
+            situacao: 'PENDENTE',
+            notaEntrevista: 6.0,
+            comentarioEntrevista: null,
+            resultadoFinal: 6.0,
+            motivoDecisao: null,
+            criadaEm: '2026-03-03T10:00:00',
+            decididaEm: null,
+          },
         ],
-        total: 1,
+        total: 2,
       },
     });
   });
@@ -307,10 +330,17 @@ it('permite ao professor registrar entrevista e aprovar candidato', async () => 
   montar(<AvaliarCandidaturas />, '/monitoria/candidatura/avaliacao?selecao=5');
 
   expect(await screen.findByText('Mariana')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Aprovar' }));
+  const linhaBruno = screen.getByText('Bruno').closest('tr')!;
+  expect(within(linhaBruno).getByText('CR abaixo do mínimo')).toBeInTheDocument();
+  expect(within(linhaBruno).getByText('Abaixo do patamar mínimo')).toBeInTheDocument();
+  expect(within(linhaBruno).getByText('Há candidato mais bem classificado pendente')).toBeInTheDocument();
+  const linhaMariana = screen.getByText('Mariana').closest('tr')!;
+  expect(within(linhaMariana).queryByText('Abaixo do patamar mínimo')).not.toBeInTheDocument();
+
+  await userEvent.click(within(linhaBruno).getByRole('button', { name: 'Aprovar' }));
   await waitFor(() =>
     expect(fetchMock).toHaveBeenCalledWith(
-      '/backend/monitoria/candidatura/10/aprovar',
+      '/backend/monitoria/candidatura/11/aprovar',
       expect.objectContaining({ method: 'POST' }),
     ),
   );

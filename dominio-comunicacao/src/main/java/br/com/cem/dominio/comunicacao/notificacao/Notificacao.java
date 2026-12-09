@@ -22,10 +22,17 @@ public final class Notificacao implements IAgregado<NotificacaoIdentificador> {
 	private final Optional<String> sessaoReferencia;
 	private final boolean lida;
 	private final LocalDateTime criadaEm;
+	private final Optional<UsuarioIdentificador> remetente;
 
 	public Notificacao(Optional<NotificacaoIdentificador> identificador, UsuarioIdentificador destinatario,
 			TipoNotificacao tipo, String titulo, String texto, Optional<String> sessaoReferencia, boolean lida,
 			LocalDateTime criadaEm) {
+		this(identificador, destinatario, tipo, titulo, texto, sessaoReferencia, lida, criadaEm, Optional.empty());
+	}
+
+	public Notificacao(Optional<NotificacaoIdentificador> identificador, UsuarioIdentificador destinatario,
+			TipoNotificacao tipo, String titulo, String texto, Optional<String> sessaoReferencia, boolean lida,
+			LocalDateTime criadaEm, Optional<UsuarioIdentificador> remetente) {
 		this.identificador = Objects.requireNonNull(identificador);
 		this.destinatario = Objects.requireNonNull(destinatario);
 		this.tipo = Objects.requireNonNull(tipo);
@@ -39,6 +46,7 @@ public final class Notificacao implements IAgregado<NotificacaoIdentificador> {
 		this.sessaoReferencia = Objects.requireNonNull(sessaoReferencia);
 		this.lida = lida;
 		this.criadaEm = Objects.requireNonNull(criadaEm);
+		this.remetente = Objects.requireNonNull(remetente);
 	}
 
 	@Override
@@ -74,8 +82,13 @@ public final class Notificacao implements IAgregado<NotificacaoIdentificador> {
 		return criadaEm;
 	}
 
+	public Optional<UsuarioIdentificador> getRemetente() {
+		return remetente;
+	}
+
 	public Notificacao marcarComoLida() {
 		Validate.validState(!lida, "Notificação já está lida");
-		return new Notificacao(identificador, destinatario, tipo, titulo, texto, sessaoReferencia, true, criadaEm);
+		return new Notificacao(identificador, destinatario, tipo, titulo, texto, sessaoReferencia, true, criadaEm,
+				remetente);
 	}
 }

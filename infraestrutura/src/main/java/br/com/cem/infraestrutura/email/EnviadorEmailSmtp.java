@@ -4,15 +4,14 @@ import java.util.Objects;
 
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.stereotype.Component;
 
 import br.com.cem.dominio.spi.IEnviadorEmailServico;
 
-@Component
-public class EnviadorEmailServico implements IEnviadorEmailServico {
+/** Envia e-mail de verdade, via SMTP. Usado quando há um {@link JavaMailSender} configurado. */
+public class EnviadorEmailSmtp implements IEnviadorEmailServico {
 	private final JavaMailSender mailSender;
 
-	public EnviadorEmailServico(JavaMailSender mailSender) {
+	public EnviadorEmailSmtp(JavaMailSender mailSender) {
 		this.mailSender = Objects.requireNonNull(mailSender);
 	}
 
