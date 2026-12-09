@@ -169,5 +169,8 @@ Roda os cenários Cucumber de cada módulo de domínio. Para os testes do fronte
 cd ui-frontend/src/main/react
 npm test
 ```
+## Mapa de Historias do Usuário
+[Link do figma](https://www.figma.com/design/sW2vXBsl474Nka8JGU6EPi/CEM---Mapa-de-hist%C3%B3rias-do-usu%C3%A1rio?t=r33I1MiLf9TBfRVv-1)
+
 ## Declaração de uso de IA
 [Link para documento](https://docs.google.com/document/d/1kmc8T0PNYtQCRwOmbjiB92aPpIZ6b0OtZPlJj-R8fHs/edit?usp=sharing)
